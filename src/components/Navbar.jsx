@@ -13,7 +13,13 @@ export default function Navbar({ activePage, setActivePage }) {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 backdrop-blur-xl text-slate-600 border-t border-slate-200/70 px-2 pt-2.5 pb-4 rounded-t-3xl grid grid-cols-5 items-center z-50 card-shadow">
+    <nav
+      className="fixed bottom-0 left-0 right-0 w-full md:max-w-[460px] mx-auto bg-white/95 backdrop-blur-xl text-slate-600 border-t border-slate-200/70 px-2 pt-2.5 rounded-t-3xl grid grid-cols-5 items-center card-shadow"
+      style={{
+        zIndex: 9990,
+        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)',
+      }}
+    >
       {navItems.map((item) => {
         const isActive = activePage === item.id;
         return (

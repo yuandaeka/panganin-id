@@ -12,20 +12,35 @@ const CATEGORY_RULES = {
     mismatchHint: 'foto ini bukan bahan baku pangan mentah.',
     rejectMsg: 'Foto ini bukan bahan baku pangan.',
   },
+  penyimpanan: {
+    label: 'foto ruang atau tempat penyimpanan makanan/bahan pangan (kulkas, chiller, freezer, rak gudang kering, lemari penyimpanan bahan, kontainer simpan)',
+    mismatchHint: 'foto ini bukan area atau tempat penyimpanan pangan.',
+    rejectMsg: 'Foto ini bukan tempat penyimpanan pangan.',
+  },
   kemasan: {
-    label: 'foto wadah/kemasan makanan (styrofoam, plastik, kertas box, botol, tempat makan, gelas plastik)',
-    mismatchHint: 'foto ini bukan wadah/kemasan pangan.',
-    rejectMsg: 'Foto ini bukan kemasan/wadah pangan.',
+    label: 'foto wadah/kemasan makanan matang (styrofoam, plastik, kertas box, botol, kotak bekal, tempat makan, gelas plastik, daun pembungkus)',
+    mismatchHint: 'foto ini bukan wadah/kemasan makanan.',
+    rejectMsg: 'Foto ini bukan kemasan makanan.',
   },
 };
 
-const buildPrompt = (tab, ingredientInput, isBranded) => {
+const buildPrompt = (tab, { ingredientInput = '', storageTemp = '', packagingMaterial = '', plasticCode = '', isBranded = false } = {}) => {
   const rule = CATEGORY_RULES[tab] || CATEGORY_RULES.dapur;
+
+  const tempContext = storageTemp
+    ? `Pengguna mencatat suhu penyimpanan saat ini: "${storageTemp}". Gunakan data suhu ini untuk menilai kesesuaian zona aman suhu pangan.`
+    : 'Pengguna tidak mengisi suhu; perkirakan kondisi suhu & kelembapan ruang penyimpanan berdasarkan visual foto (misal kulkas/chiller, freezer, atau suhu ruang kering).';
+
+  const packagingContext = [
+    packagingMaterial ? `Bahan kemasan yang diinput pengguna: "${packagingMaterial}".` : '',
+    plasticCode ? `Kode logo plastik yang diinput pengguna: "${plasticCode}".` : '',
+  ].filter(Boolean).join(' ');
 
   const analysisInstruction = {
     dapur: 'Audit kebersihan, tata letak, dan sanitasi dapur sesuai HACCP. Berikan skor 0-100, verdict, kategori, suhu lingkungan, material utama, dan rekomendasi perbaikan.',
-    bahan: `Identifikasi titik kritis bahaya (CCP) bahan pangan${ingredientInput ? ` dengan deskripsi: ${ingredientInput}` : ''}. Berikan skor 0-100, verdict, kategori, cara penyimpanan, batas waktu simpan, dan 3 jenis cemaran (fisik, kimia, mikrobiologi).${isBranded ? ' Bahan berlabel merek pabrikan (BPOM/HALAL) - nilai risiko lebih rendah.' : ''}`,
-    kemasan: 'Uji keamanan bahan kemasan (styrofoam, plastik, kertas, dll) terhadap pangan panas. Berikan skor 0-100, verdict, kategori, batas suhu aman, jenis kemasan, dan rekomendasi.',
+    bahan: `Identifikasi kesegaran dan titik kritis bahaya (CCP) bahan pangan berdasarkan foto serta keterangan wajib pengguna (kondisi, tekstur, bau, lokasi simpan terakhir): "${ingredientInput}". Berikan skor 0-100, verdict, kategori, saran penyimpanan, batas waktu simpan, dan 3 jenis cemaran (fisik, kimia, mikrobiologi).${isBranded ? ' Bahan berlabel merek pabrikan (BPOM/HALAL) - nilai risiko lebih rendah.' : ''}`,
+    penyimpanan: `Audit kebersihan, penataan (FIFO/pemisahan bahan mentah & matang), sirkulasi, dan kelayakan tempat penyimpanan pangan. ${tempContext} Berikan skor 0-100, verdict, kategori penyimpanan, suhu terukur/estimasi, batas kelayakan/status penataan, dan rekomendasi perbaikan.`,
+    kemasan: `Uji keamanan bahan kemasan makanan matang (styrofoam, plastik, kertas, dll) terhadap makanan panas, minyak, dan risiko migrasi kimia. ${packagingContext || 'Identifikasi jenis bahan kemasan secara visual dari foto.'} Berikan skor 0-100, verdict, kategori keamanan kemasan, batas suhu aman, jenis kemasan/kode plastik, dan rekomendasi.`,
   }[tab] || 'Analisis foto untuk audit keamanan pangan HACCP.';
 
   return `Anda adalah ahli audit HACCP (Hazard Analysis Critical Control Point) yang berpengalaman.
@@ -73,7 +88,15 @@ export async function handleHaccp(req, res) {
     return;
   }
 
-  const { imageDataUrl, tab = 'dapur', ingredientInput = '', isBranded = false } = body;
+  const {
+    imageDataUrl,
+    tab = 'dapur',
+    ingredientInput = '',
+    storageTemp = '',
+    packagingMaterial = '',
+    plasticCode = '',
+    isBranded = false,
+  } = body;
   if (!imageDataUrl) {
     res.status(400).json({ error: 'imageDataUrl is required' });
     return;
@@ -107,7 +130,7 @@ export async function handleHaccp(req, res) {
     return;
   }
 
-  const prompt = buildPrompt(tab, ingredientInput, isBranded);
+  const prompt = buildPrompt(tab, { ingredientInput, storageTemp, packagingMaterial, plasticCode, isBranded });
 
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
@@ -160,7 +183,12 @@ export async function handleHaccp(req, res) {
     res.status(200).json({
       ok: true,
       analysis: {
-        title: parsed.title || (isBahanTab ? 'Bahan Baku Pangan' : tab === 'dapur' ? 'Audit Dapur' : 'Bahan Kemas Pangan'),
+        title: parsed.title || (
+          isBahanTab ? 'Audit Bahan Pangan' :
+          tab === 'penyimpanan' ? 'Audit Penyimpanan Pangan' :
+          tab === 'dapur' ? 'Audit Area Dapur' :
+          'Audit Kemasan Makanan Matang'
+        ),
         boxType,
         boxTag: boxType === 'safe' ? 'CHECKED: AMAN (HACCP)' : 'PERINGATAN: BERISIKO',
         boxStyle: { top: '15%', left: '15%', width: '70%', height: '70%' },

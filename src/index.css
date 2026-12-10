@@ -64,6 +64,19 @@
   --color-emerald-950: #071F0C;
 }
 
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   font-family: 'Inter', sans-serif;
   background-color: #E8EDD6;
@@ -185,5 +198,83 @@ body {
 .image-fade-bottom {
   -webkit-mask-image: linear-gradient(to bottom, black 45%, transparent 100%);
   mask-image: linear-gradient(to bottom, black 45%, transparent 100%);
+}
+
+/* Clean Light Map Theme for Find Supply (Leaflet) */
+.panganify-map .leaflet-tile-pane {
+  filter: none !important;
+}
+
+.panganify-map .leaflet-control-attribution {
+  font-size: 8px !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  color: rgba(18, 63, 27, 0.7) !important;
+  border-top-left-radius: 8px;
+}
+
+.panganify-map .leaflet-control-attribution a {
+  color: #123F1B !important;
+}
+
+.panganify-pin {
+  background: transparent;
+  border: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Splash Screen Loading Animations */
+@keyframes splashLogoPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) translateY(10px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes splashRingPulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes splashTextRise {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+    letter-spacing: 0.1em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: 0.22em;
+  }
+}
+
+@keyframes splashProgress {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
 }
 

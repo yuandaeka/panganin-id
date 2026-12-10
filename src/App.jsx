@@ -71,13 +71,19 @@ export default function App() {
   };
 
   return (
-    <div className={`h-screen w-full bg-[#E8EDD6] dark:bg-slate-950 text-[#123F1B] dark:text-slate-150 antialiased font-sans flex flex-col justify-center items-center overflow-hidden ${darkMode ? 'dark' : ''}`}>
+    <div
+      className={`w-full bg-[#E8EDD6] dark:bg-slate-950 text-[#123F1B] dark:text-slate-150 antialiased font-sans flex flex-col justify-center items-center overflow-hidden ${darkMode ? 'dark' : ''}`}
+      style={{ height: '100dvh' }}
+    >
       
-      {/* MAIN INTERACTIVE HUB (Locked to Viewport Height to prevent body scroll) */}
-      <main className="h-screen max-w-md w-full bg-[#F7F9F0] dark:bg-slate-900 shadow-xl shadow-[#123F1B]/10 dark:shadow-slate-950/20 flex flex-col relative overflow-hidden">
+      {/* MAIN INTERACTIVE HUB (Full-screen on all phones including iPhone Pro Max; centered frame on tablet/desktop) */}
+      <main
+        className="w-full md:max-w-[460px] bg-[#F7F9F0] dark:bg-slate-900 shadow-xl shadow-[#123F1B]/10 dark:shadow-slate-950/20 flex flex-col relative overflow-hidden"
+        style={{ height: '100dvh' }}
+      >
         
-        {/* Top brand header, hidden on home (uses integrated curved header), welcome, and chatbot screens */}
-        {activePage !== 'chatbot' && activePage !== 'welcome' && activePage !== 'home' && (
+        {/* Top brand header, hidden on home, ledger (Find Supply), waste (Waste to Value), welcome, and chatbot screens */}
+        {activePage !== 'chatbot' && activePage !== 'welcome' && activePage !== 'home' && activePage !== 'ledger' && activePage !== 'waste' && (
           <TopHeader 
             userInitials={profile.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
             userImage={profile.image}
@@ -114,7 +120,15 @@ export default function App() {
         {activePage === 'welcome' ? (
           <WelcomeScreen onStart={() => setActivePage('home')} />
         ) : activePage !== 'chatbot' ? (
-          <div className={`flex-1 overflow-y-auto relative pb-28 ${activePage === 'home' ? 'pt-0' : 'pt-1'}`}>
+          <div
+            className={`flex-1 overflow-y-auto relative ${activePage === 'home' || activePage === 'ledger' || activePage === 'waste' ? 'pt-0' : 'pt-1'}`}
+            style={{
+              paddingBottom:
+                activePage === 'ledger' || activePage === 'waste'
+                  ? '0px'
+                  : 'calc(env(safe-area-inset-bottom, 0px) + 96px)',
+            }}
+          >
             {activePage === 'home' && (
               <HomeScreen 
                 onSwitchTab={setActivePage} 
@@ -183,47 +197,59 @@ export default function App() {
             )}
           </div>
         ) : (
-          <div className="flex-1 flex flex-col overflow-hidden pb-28 relative">
+          <div
+            className="flex-1 flex flex-col overflow-hidden relative"
+            style={{
+              paddingTop: 'env(safe-area-inset-top, 0px)',
+              paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px)',
+            }}
+          >
             <AiChatbotScreen 
               onClose={() => setActivePage('home')} 
             />
           </div>
         )}
 
-        {/* FLOATING AI CHATBOT POP-UP BUBBLE (Classic CS bubble right above bottom-right navbar) */}
+        {/* FLOATING AI CHATBOT POP-UP BUBBLE (Always on top, fixed right above bottom-right navbar) */}
         {activePage !== 'welcome' && activePage !== 'chatbot' && (
-          <button
-            type="button"
-            id="floating-ai-chatbot-btn"
-            onClick={() => setActivePage('chatbot')}
-            className="absolute z-50 rounded-full text-white flex items-center justify-center cursor-pointer transition-all-300 hover:scale-110 active:scale-95 pressable group"
+          <div
+            className="fixed left-0 right-0 w-full md:max-w-[460px] mx-auto pointer-events-none"
             style={{
-              bottom: '66px',
-              right: '14px',
-              width: '50px',
-              height: '50px',
-              background: 'linear-gradient(135deg, #90AD2E 0%, #123F1B 100%)',
-              border: '2.5px solid #E8EDD6',
-              boxShadow: '0 8px 20px -4px rgba(18, 63, 27, 0.45)',
+              zIndex: 9999,
+              bottom: 'calc(env(safe-area-inset-bottom, 0px) + 74px)',
             }}
-            title="AI Chatbot — Asisten Panganan Pintar"
           >
-            <i className="fa-solid fa-robot text-lg group-hover:rotate-6 transition-transform"></i>
-            {/* Live indicator dot */}
-            <span
-              className="absolute flex"
-              style={{ top: '-2px', right: '-2px', width: '13px', height: '13px' }}
+            <button
+              type="button"
+              id="floating-ai-chatbot-btn"
+              onClick={() => setActivePage('chatbot')}
+              className="pointer-events-auto ml-auto mr-3.5 rounded-full text-white flex items-center justify-center cursor-pointer transition-all-300 hover:scale-110 active:scale-95 pressable group relative"
+              style={{
+                width: '50px',
+                height: '50px',
+                background: 'linear-gradient(135deg, #90AD2E 0%, #123F1B 100%)',
+                border: '2.5px solid #E8EDD6',
+                boxShadow: '0 8px 20px -4px rgba(18, 63, 27, 0.45)',
+              }}
+              title="AI Chatbot — Asisten Panganan Pintar"
             >
+              <i className="fa-solid fa-robot text-lg group-hover:rotate-6 transition-transform"></i>
+              {/* Live indicator dot */}
               <span
-                className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
-                style={{ backgroundColor: '#BDD3A7' }}
-              ></span>
-              <span
-                className="relative inline-flex rounded-full h-full w-full border-2 border-white"
-                style={{ backgroundColor: '#90AD2E' }}
-              ></span>
-            </span>
-          </button>
+                className="absolute flex"
+                style={{ top: '-2px', right: '-2px', width: '13px', height: '13px' }}
+              >
+                <span
+                  className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+                  style={{ backgroundColor: '#BDD3A7' }}
+                ></span>
+                <span
+                  className="relative inline-flex rounded-full h-full w-full border-2 border-white"
+                  style={{ backgroundColor: '#90AD2E' }}
+                ></span>
+              </span>
+            </button>
+          </div>
         )}
 
         {/* FIXED BOTTOM NAVIGATION BAR */}

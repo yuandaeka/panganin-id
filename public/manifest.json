@@ -1,0 +1,25 @@
+{
+  "name": "PANGANIFY - Smart Food Management",
+  "short_name": "PANGANIFY",
+  "description": "Ekosistem Pangan Sosial berbasis AI & Blockchain",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#E8EDD6",
+  "theme_color": "#123F1B",
+  "icons": [
+    {
+      "src": "/panganify.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/panganify.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -3,7 +3,10 @@ import { useLanguage } from '../context/LanguageContext';
 export default function TopHeader({ onNotificationToggle, userInitials = "CA", userImage = null, onProfileClick }) {
   const { t } = useLanguage();
   return (
-    <header className="sticky top-3 z-40 bg-white/85 backdrop-blur-xl border border-slate-100/80 rounded-2xl mx-4 mt-3.5 mb-1.5 card-shadow dark:bg-slate-850 dark:border-slate-800 transition-all-300 shrink-0">
+    <header
+      className="sticky top-0 z-40 bg-white/85 backdrop-blur-xl border border-slate-100/80 rounded-2xl mx-4 mb-1.5 card-shadow dark:bg-slate-850 dark:border-slate-800 transition-all-300 shrink-0"
+      style={{ marginTop: 'calc(env(safe-area-inset-top, 0px) + 10px)' }}
+    >
       <div className="px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <img 

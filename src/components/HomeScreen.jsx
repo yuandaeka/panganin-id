@@ -126,7 +126,10 @@ export default function HomeScreen({
       {/* ========================================================================= */}
       {/* CURVED FRESH-GREEN TOP HEADER (Reference Style)                           */}
       {/* ========================================================================= */}
-      <div className="bg-fresh-gradient rounded-b-[28px] px-4 pt-5 pb-5 text-white shadow-md relative overflow-hidden">
+      <div
+        className="bg-fresh-gradient rounded-b-[28px] px-4 pb-5 text-white shadow-md relative overflow-hidden"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 18px)' }}
+      >
         {/* Subtle decorative highlight */}
         <div className="pointer-events-none absolute -top-10 -left-10 w-36 h-36 rounded-full bg-white/10 blur-2xl"></div>
         <div className="pointer-events-none absolute -bottom-10 right-0 w-32 h-32 rounded-full bg-black/15 blur-2xl"></div>
@@ -464,7 +467,10 @@ export default function HomeScreen({
       {/* ========================================================================= */}
       {showLocationModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-[fadeIn_0.2s_ease-out]">
-          <div className="bg-white dark:bg-slate-850 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-100 dark:border-slate-750 max-h-[90vh] overflow-y-auto space-y-4">
+          <div
+            className="bg-white dark:bg-slate-850 w-full md:max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-100 dark:border-slate-750 max-h-[90dvh] overflow-y-auto space-y-4"
+            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 20px)' }}
+          >
             
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
