@@ -16,9 +16,12 @@ export default function HomeScreen({
   onSelectArticle, 
   profile = {}, 
   setProfile, 
-  triggerNotification 
+  triggerNotification,
+  userInitials = "CA",
+  onProfileClick,
+  onNotificationToggle
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const profileName = profile.name || "Chef Amir";
   const currentDapur = profile.dapur || "Dapur MBG Solo";
 
@@ -119,208 +122,341 @@ export default function HomeScreen({
   };
 
   return (
-    <section id="screen-home" className="p-4 space-y-6 animate-[fadeIn_0.3s_ease-out] dark:text-slate-100 pb-20">
-      {/* Greeting & Header with Interactive Location Selector */}
-      <div className="space-y-2 pt-1">
-        <h2 className="font-serif-welcome text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white leading-tight">
-          Good <span className="text-brand-green font-medium italic">morning!</span>
-        </h2>
-        
-        {/* Interactive Location Badge button */}
-        <button 
-          type="button"
-          onClick={() => setShowLocationModal(true)}
-          className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-400 font-semibold px-3 py-1.5 rounded-full border border-slate-200/80 dark:border-slate-700 text-xs transition-all-300 cursor-pointer shadow-3xs group"
-          title="Klik untuk ubah atau izinkan akses lokasi GPS"
-        >
-          <i className="fa-solid fa-location-dot text-brand-green text-sm group-hover:scale-110 transition-transform"></i>
-          <span className="truncate max-w-[210px]">{profileName} • {currentDapur}</span>
-          <i className="fa-solid fa-chevron-down ml-1 text-[10px] text-slate-400 group-hover:text-brand-green"></i>
-        </button>
+    <section id="screen-home" className="animate-[fadeIn_0.3s_ease-out] dark:text-slate-100 pb-20">
+      {/* ========================================================================= */}
+      {/* CURVED FRESH-GREEN TOP HEADER (Reference Style)                           */}
+      {/* ========================================================================= */}
+      <div className="bg-fresh-gradient rounded-b-[28px] px-4 pt-5 pb-5 text-white shadow-md relative overflow-hidden">
+        {/* Subtle decorative highlight */}
+        <div className="pointer-events-none absolute -top-10 -left-10 w-36 h-36 rounded-full bg-white/10 blur-2xl"></div>
+        <div className="pointer-events-none absolute -bottom-10 right-0 w-32 h-32 rounded-full bg-black/15 blur-2xl"></div>
 
-        <div className="flex flex-wrap gap-1.5 pt-0.5">
+        <div className="relative z-10 flex items-center justify-between gap-3">
+          {/* Avatar + Greeting */}
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={onProfileClick}
+              className="w-11 h-11 rounded-full bg-white/20 backdrop-blur-sm ring-2 ring-white/55 text-white font-extrabold text-sm flex items-center justify-center overflow-hidden shrink-0 shadow-sm hover:scale-105 active:scale-95 transition-all-300 cursor-pointer"
+              title="Profil Pengguna"
+            >
+              {profile.image ? (
+                <img src={profile.image} alt={profileName} className="w-full h-full object-cover" />
+              ) : (
+                userInitials
+              )}
+            </button>
+            <div className="min-w-0">
+              <h2 className="font-display text-[17px] font-extrabold leading-tight truncate">
+                {t('hello')} {profileName}
+              </h2>
+              <p className="text-[11px] text-white/85 font-medium truncate mt-0.5">
+                {t('greetingSub')}
+              </p>
+            </div>
+          </div>
+
+          {/* White Circular Notification Bell Button */}
           <button
             type="button"
-            onClick={() => setShowLocationModal(true)}
-            className="text-[10px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 font-bold px-2.5 py-1 rounded-full border border-emerald-100 dark:border-emerald-900/50 hover:bg-emerald-100 transition-colors cursor-pointer flex items-center gap-1"
+            onClick={onNotificationToggle}
+            className="relative w-10 h-10 rounded-full bg-white text-[#123F1B] flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all-300 cursor-pointer shrink-0"
+            title="Notifikasi"
           >
-            <i className="fa-solid fa-hotel"></i>
-            <span>{currentDapur}</span>
-            <i className="fa-solid fa-pen text-[8px] opacity-70 ml-0.5"></i>
+            <i className="fa-solid fa-bell text-base"></i>
+            <span className="absolute top-2 right-2.5 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white"></span>
           </button>
-          <span className="text-[10px] bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 font-bold px-2.5 py-1 rounded-full border border-amber-100 dark:border-amber-900/50">
-            <i className="fa-solid fa-certificate mr-1"></i> {t('tagHaccp')}
-          </span>
         </div>
       </div>
 
-      {/* Hero News & Education Carousel (Interactive Swipeable Slider) */}
-      <section className="relative z-0">
-        <EducationCarousel
-          onViewAll={() => {
-            if (onSelectArticle) onSelectArticle(null);
-            onSwitchTab('news');
-          }}
-          onSelectArticle={(article) => {
-            if (onSelectArticle) onSelectArticle(article);
-            onSwitchTab('news');
-          }}
-        />
-      </section>
+      {/* MAIN BODY CONTENT */}
+      <div className="px-4 pt-3.5 space-y-5">
+        {/* Location Row + Change Location & HACCP Tag */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setShowLocationModal(true)}
+              className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-[#123F1B] dark:hover:text-emerald-400 transition-colors cursor-pointer min-w-0 group"
+              title="Klik untuk ubah atau izinkan akses lokasi GPS"
+            >
+              <i className="fa-solid fa-location-dot text-[#123F1B] dark:text-emerald-400 text-xs shrink-0 group-hover:scale-110 transition-transform"></i>
+              <span className="text-xs font-bold truncate">
+                {currentDapur}
+              </span>
+            </button>
 
-      {/* Global Search Bar */}
-      <section className="relative z-10">
-        <div className="bg-white dark:bg-slate-800 rounded-full shadow-sm p-1.5 flex items-center border border-slate-200/80 dark:border-slate-700/80">
-          <input
-            type="text"
-            placeholder={t('searchPlaceholder')}
-            className="flex-grow bg-transparent border-none focus:outline-none text-xs px-4 py-2 text-slate-700 dark:text-slate-200 placeholder-slate-400 font-medium"
-          />
-          <button className="bg-brand-green text-white p-3 rounded-full w-10 h-10 flex items-center justify-center hover:opacity-90 transition-opacity cursor-pointer shrink-0 shadow-md">
-            <i className="fa-solid fa-magnifying-glass text-sm"></i>
-          </button>
+            <button
+              type="button"
+              onClick={() => setShowLocationModal(true)}
+              className="text-[11px] font-bold text-[#123F1B] dark:text-emerald-400 hover:underline shrink-0 cursor-pointer"
+            >
+              {language === 'en' ? 'Change Location' : 'Ubah Lokasi'}
+            </button>
+          </div>
+
+          {/* Subtle Status Pills (preserving existing HACCP & Kitchen badges) */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-[10px] bg-emerald-50 dark:bg-emerald-950/40 text-[#123F1B] dark:text-emerald-400 font-bold px-2.5 py-0.5 rounded-full border border-emerald-200/60 dark:border-emerald-900/50">
+              <i className="fa-solid fa-hotel text-[9px]"></i>
+              <span>{currentDapur}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[10px] bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 font-bold px-2.5 py-0.5 rounded-full border border-amber-200/60 dark:border-amber-900/50">
+              <i className="fa-solid fa-certificate text-[9px]"></i>
+              <span>{t('tagHaccp')}</span>
+            </span>
+          </div>
         </div>
-      </section>
 
-      {/* My Meal Plans Section (Reference layout with Panganify data) */}
-      <section className="space-y-3">
-        <div className="flex justify-between items-end">
-          <h3 className="font-serif-welcome text-lg font-bold text-slate-900 dark:text-white">My meal plans</h3>
-          <button
-            onClick={() => handleFeatureClick('planner')}
-            className="text-xs text-brand-green font-semibold hover:underline cursor-pointer"
-          >
-            View all
-          </button>
-        </div>
-
-        <div className="bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 rounded-3xl p-4 card-shadow flex gap-4 items-center">
-          {/* Thumbnail */}
-          <div className="w-24 h-24 rounded-2xl overflow-hidden shrink-0 relative bg-slate-100">
-            <img
-              alt={t('menuTodayName')}
-              className="w-full h-full object-cover"
-              src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400"
+        {/* Global Search Bar (Reference Fresh Green Gradient Pill) */}
+        <section className="relative z-10">
+          <div className="bg-fresh-gradient-r rounded-full px-4 py-2.5 flex items-center gap-2.5 shadow-sm">
+            <i className="fa-solid fa-magnifying-glass text-white/80 text-xs shrink-0"></i>
+            <input
+              type="text"
+              placeholder={t('searchPlaceholder')}
+              className="flex-grow bg-transparent border-none focus:outline-none text-xs text-white placeholder-white/75 font-medium"
             />
           </div>
+        </section>
 
-          {/* Info */}
-          <div className="flex-grow min-w-0">
-            <div className="flex flex-wrap gap-1.5 mb-1.5">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300 text-[10px] font-bold uppercase tracking-wide">
-                <i className="fa-solid fa-mug-saucer text-[9px]"></i> Makan Siang
+        {/* Hero News & Education Carousel (Reference Green Promo Banner Style) */}
+        <section className="relative z-0">
+          <EducationCarousel
+            onViewAll={() => {
+              if (onSelectArticle) onSelectArticle(null);
+              onSwitchTab('news');
+            }}
+            onSelectArticle={(article) => {
+              if (onSelectArticle) onSelectArticle(article);
+              onSwitchTab('news');
+            }}
+          />
+        </section>
+
+        {/* Quick-Access 5-Tile Category Row (Reference Fruits/Meat/Bakery Row Style) */}
+        <section className="grid grid-cols-5 gap-2 pt-0.5">
+          {[
+            { id: 'planner', label: 'Portion', icon: 'fa-calculator', color: 'text-[#90AD2E]', bg: 'bg-emerald-50 dark:bg-emerald-950/40' },
+            { id: 'haccp', label: 'HACCP', icon: 'fa-camera-retro', color: 'text-amber-500', bg: 'bg-amber-50 dark:bg-amber-950/40' },
+            { id: 'blockchain', label: 'Ledger', icon: 'fa-cubes', color: 'text-[#123F1B] dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/40' },
+            { id: 'waste', label: 'Waste', icon: 'fa-recycle', color: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-50 dark:bg-teal-950/40' },
+            { id: 'emergency', label: language === 'en' ? 'Urgent' : 'Darurat', icon: 'fa-truck-ramp-box', color: 'text-red-500', bg: 'bg-red-50 dark:bg-red-950/40' }
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleFeatureClick(item.id)}
+              className="pressable flex flex-col items-center gap-1.5 group cursor-pointer"
+            >
+              <div className="w-full aspect-square max-w-[58px] rounded-2xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/70 fresh-shadow flex items-center justify-center group-hover:border-[#90AD2E]/60 transition-all-300">
+                <div className={`w-9 h-9 rounded-xl ${item.bg} flex items-center justify-center`}>
+                  <i className={`fa-solid ${item.icon} ${item.color} text-base group-hover:scale-110 transition-transform`}></i>
+                </div>
+              </div>
+              <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate w-full text-center">
+                {item.label}
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
-                <i className="fa-solid fa-fire text-amber-500 text-[9px]"></i> 1,000 Porsi
-              </span>
+            </button>
+          ))}
+        </section>
+
+        {/* My Meal Plans Section (Reference Featured Products Split-Card Style) */}
+        <section className="space-y-3">
+          <div className="flex justify-between items-center px-0.5">
+            <h3 className="font-display text-[15px] font-extrabold text-slate-900 dark:text-white tracking-tight">
+              My meal plans
+            </h3>
+            <button
+              type="button"
+              onClick={() => handleFeatureClick('planner')}
+              className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#123F1B] dark:hover:text-emerald-400 cursor-pointer flex items-center gap-1 transition-colors"
+            >
+              View all <i className="fa-solid fa-chevron-right text-[9px]"></i>
+            </button>
+          </div>
+
+          {/* Split Featured Card: Green Gradient Info Left + Circular Food Plate Right */}
+          <div className="rounded-[22px] overflow-hidden fresh-shadow bg-white dark:bg-slate-800 border border-slate-100/90 dark:border-slate-700/70 flex items-stretch">
+            {/* Green Gradient Info Side */}
+            <div className="bg-fresh-gradient text-white p-3.5 flex-1 min-w-0 flex flex-col justify-between space-y-2">
+              <div className="flex flex-wrap gap-1.5">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-white text-[9px] font-bold uppercase tracking-wide">
+                  <i className="fa-solid fa-mug-saucer text-[8px]"></i> Makan Siang
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-white text-[9px] font-bold">
+                  <i className="fa-solid fa-fire text-amber-300 text-[8px]"></i> 1,000 Porsi
+                </span>
+              </div>
+
+              <div>
+                <h4 className="font-display font-extrabold text-white text-[15px] leading-snug line-clamp-2">
+                  {t('menuTodayName')}
+                </h4>
+                <p className="text-[10px] text-white/85 mt-0.5 line-clamp-1">
+                  Target: 11:30 WIB • HACCP Score: 98/100
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1.5 text-[10px] text-white/95 font-semibold pt-0.5">
+                <i className="fa-solid fa-truck-fast text-[10px]"></i>
+                <span className="truncate">{currentDapur} • Ready for Delivery</span>
+              </div>
             </div>
-            <h4 className="font-serif-welcome font-bold text-slate-900 dark:text-white text-base leading-tight truncate">
-              {t('menuTodayName')}
-            </h4>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5 mb-1.5">
-              Target: 11:30 WIB • HACCP Score: 98/100
-            </p>
-            <div className="flex items-center gap-1.5 text-[10px] text-brand-green font-semibold">
-              <i className="fa-solid fa-truck-fast"></i>
-              <span className="truncate">Dapur MBG Solo • Ready for Delivery</span>
+
+            {/* Right Visual Plate Side */}
+            <div className="w-28 sm:w-32 bg-[#E8EDD6] dark:bg-slate-800/90 p-3 flex items-center justify-center shrink-0">
+              <div className="w-22 h-22 sm:w-24 sm:h-24 rounded-full overflow-hidden ring-4 ring-white dark:ring-slate-700 shadow-md bg-slate-100">
+                <img
+                  alt={t('menuTodayName')}
+                  className="w-full h-full object-cover"
+                  src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400"
+                />
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Quick Menu Actions */}
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <button
-            onClick={() => handleFeatureClick('planner')}
-            className="pressable bg-emerald-50 dark:bg-emerald-950/30 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/50 text-xs font-bold py-2.5 px-3 rounded-2xl transition-all-300 flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <i className="fa-solid fa-calculator text-emerald-600 dark:text-emerald-400"></i> {t('btnAdjust')}
-          </button>
-          <button
-            onClick={() => handleFeatureClick('haccp')}
-            className="pressable bg-brand-green hover:opacity-95 text-white text-xs font-bold py-2.5 px-3 rounded-2xl transition-all-300 flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
-          >
-            <i className="fa-solid fa-camera"></i> {t('btnScan')}
-          </button>
-        </div>
-      </section>
-
-      {/* PANGANIFY Core Features Quick Access Grid (Layanan Utama Panganify) */}
-      <div className="space-y-3 pt-2">
-        <h3 className="font-serif-welcome text-base font-bold text-slate-900 dark:text-slate-100 tracking-wide">
-          {t('layananUtama')}
-        </h3>
-        <div className="grid grid-cols-2 gap-3">
-          {/* Nav Card 1: AI Portion Planner */}
-          <button
-            onClick={() => handleFeatureClick('planner')}
-            className="pressable flex flex-col text-left p-3.5 bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 rounded-2xl card-shadow group cursor-pointer"
-          >
-            <div className="w-10 h-10 bg-emerald-600 text-white rounded-xl flex items-center justify-center shadow-md shadow-emerald-200 dark:shadow-none mb-3 group-hover:scale-110 transition-all-300">
-              <i className="fa-solid fa-calculator text-lg"></i>
-            </div>
-            <span className="font-display text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight">
-              {t('cardPlannerTitle')}
-            </span>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">{t('cardPlannerDesc')}</span>
-          </button>
-
-          {/* Nav Card 2: AI HACCP Scanner */}
-          <button
-            onClick={() => handleFeatureClick('haccp')}
-            className="pressable flex flex-col text-left p-3.5 bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 rounded-2xl card-shadow group cursor-pointer"
-          >
-            <div className="w-10 h-10 bg-amber-500 text-white rounded-xl flex items-center justify-center shadow-md shadow-amber-200 dark:shadow-none mb-3 group-hover:scale-110 transition-all-300">
-              <i className="fa-solid fa-camera-retro text-lg"></i>
-            </div>
-            <span className="font-display text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight">
-              {t('cardHaccpTitle')}
-            </span>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">{t('cardHaccpDesc')}</span>
-          </button>
-
-          {/* Nav Card 3: Blockchain Supply */}
-          <button
-            onClick={() => handleFeatureClick('blockchain')}
-            className="pressable flex flex-col text-left p-3.5 bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 rounded-2xl card-shadow group cursor-pointer"
-          >
-            <div className="w-10 h-10 bg-emerald-700 text-white rounded-xl flex items-center justify-center shadow-md shadow-emerald-200 dark:shadow-none mb-3 group-hover:scale-110 transition-all-300">
-              <i className="fa-solid fa-cubes text-lg"></i>
-            </div>
-            <span className="font-display text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight">
-              {t('cardLedgerTitle')}
-            </span>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">{t('cardLedgerDesc')}</span>
-          </button>
-
-          {/* Nav Card 4: Waste to Value */}
-          <button
-            onClick={() => handleFeatureClick('waste')}
-            className="pressable flex flex-col text-left p-3.5 bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 rounded-2xl card-shadow group cursor-pointer"
-          >
-            <div className="w-10 h-10 bg-teal-600 text-white rounded-xl flex items-center justify-center shadow-md shadow-teal-200 dark:shadow-none mb-3 group-hover:scale-110 transition-all-300">
-              <i className="fa-solid fa-recycle text-lg"></i>
-            </div>
-            <span className="font-display text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight">
-              {t('cardWasteTitle')}
-            </span>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">{t('cardWasteDesc')}</span>
-          </button>
-        </div>
-
-        {/* Nav Card 5: Emergency Food Supply (Centered below) */}
-        <button
-          onClick={() => handleFeatureClick('emergency')}
-          className="pressable flex items-center gap-3 w-full p-3.5 bg-gradient-to-r from-red-600 to-red-500 dark:from-red-700 dark:to-red-600 text-white border border-red-600/20 rounded-2xl shadow-md shadow-red-200/60 dark:shadow-none group cursor-pointer"
-        >
-          <div className="w-10 h-10 bg-white/15 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-all-300">
-            <i className="fa-solid fa-truck-ramp-box text-lg"></i>
+          {/* Quick Menu Actions (Reference Paired Gradient + Outline Pill Buttons) */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => handleFeatureClick('haccp')}
+              className="pressable bg-fresh-gradient-r hover:opacity-95 text-white text-xs font-bold py-2.5 px-3 rounded-2xl transition-all-300 flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+            >
+              <i className="fa-solid fa-camera"></i> {t('btnScan')}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleFeatureClick('planner')}
+              className="pressable bg-white dark:bg-slate-800 hover:bg-emerald-50/70 dark:hover:bg-slate-750 text-[#123F1B] dark:text-emerald-300 border border-[#123F1B]/20 dark:border-emerald-800/70 text-xs font-bold py-2.5 px-3 rounded-2xl transition-all-300 flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+            >
+              <i className="fa-solid fa-calculator text-[#90AD2E] dark:text-emerald-400"></i> {t('btnAdjust')}
+            </button>
           </div>
-          <div className="flex-1 text-left">
-            <span className="font-display text-xs font-bold leading-tight block">{t('cardEmergencyTitle')}</span>
-            <span className="text-[10px] text-red-100 block">{t('cardEmergencyDesc')}</span>
+        </section>
+
+        {/* PANGANIFY Core Features Grid (Reference Nearby Vendors Card Style) */}
+        <section className="space-y-3 pt-1">
+          <div className="flex justify-between items-center px-0.5">
+            <h3 className="font-display text-[15px] font-extrabold text-slate-900 dark:text-white tracking-tight">
+              {t('layananUtama')}
+            </h3>
           </div>
-          <i className="fa-solid fa-chevron-right group-hover:translate-x-1 transition-all-300"></i>
-        </button>
+
+          <div className="grid grid-cols-2 gap-3">
+            {/* Nav Card 1: AI Portion Planner */}
+            <button
+              type="button"
+              onClick={() => handleFeatureClick('planner')}
+              className="pressable flex flex-col overflow-hidden bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/70 rounded-[20px] fresh-shadow group cursor-pointer text-left"
+            >
+              <div className="w-full h-20 bg-gradient-to-br from-[#E8EDD6] to-[#BDD3A7] dark:from-emerald-950/60 dark:to-slate-800 flex items-center justify-center relative">
+                <div className="w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-[#90AD2E] group-hover:scale-110 transition-transform">
+                  <i className="fa-solid fa-calculator text-lg"></i>
+                </div>
+                <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-white/90 dark:bg-slate-900/70 text-[#123F1B] dark:text-emerald-400 flex items-center justify-center text-[10px] shadow-xs">
+                  <i className="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
+                </span>
+              </div>
+              <div className="w-full flex-1 bg-fresh-gradient p-3 text-white">
+                <span className="font-display text-xs font-extrabold leading-tight block">
+                  {t('cardPlannerTitle')}
+                </span>
+                <span className="text-[10px] text-white/85 mt-0.5 block line-clamp-2 leading-snug">
+                  {t('cardPlannerDesc')}
+                </span>
+              </div>
+            </button>
+
+            {/* Nav Card 2: AI HACCP Scanner */}
+            <button
+              type="button"
+              onClick={() => handleFeatureClick('haccp')}
+              className="pressable flex flex-col overflow-hidden bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/70 rounded-[20px] fresh-shadow group cursor-pointer text-left"
+            >
+              <div className="w-full h-20 bg-gradient-to-br from-amber-50 to-orange-100/70 dark:from-amber-950/40 dark:to-slate-800 flex items-center justify-center relative">
+                <div className="w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-amber-500 group-hover:scale-110 transition-transform">
+                  <i className="fa-solid fa-camera-retro text-lg"></i>
+                </div>
+                <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-white/90 dark:bg-slate-900/70 text-[#123F1B] dark:text-emerald-400 flex items-center justify-center text-[10px] shadow-xs">
+                  <i className="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
+                </span>
+              </div>
+              <div className="w-full flex-1 bg-fresh-gradient p-3 text-white">
+                <span className="font-display text-xs font-extrabold leading-tight block">
+                  {t('cardHaccpTitle')}
+                </span>
+                <span className="text-[10px] text-white/85 mt-0.5 block line-clamp-2 leading-snug">
+                  {t('cardHaccpDesc')}
+                </span>
+              </div>
+            </button>
+
+            {/* Nav Card 3: Blockchain Supply */}
+            <button
+              type="button"
+              onClick={() => handleFeatureClick('blockchain')}
+              className="pressable flex flex-col overflow-hidden bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/70 rounded-[20px] fresh-shadow group cursor-pointer text-left"
+            >
+              <div className="w-full h-20 bg-gradient-to-br from-emerald-50 to-green-100/80 dark:from-emerald-950/50 dark:to-slate-800 flex items-center justify-center relative">
+                <div className="w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-[#123F1B] dark:text-emerald-400 group-hover:scale-110 transition-transform">
+                  <i className="fa-solid fa-cubes text-lg"></i>
+                </div>
+                <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-white/90 dark:bg-slate-900/70 text-[#123F1B] dark:text-emerald-400 flex items-center justify-center text-[10px] shadow-xs">
+                  <i className="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
+                </span>
+              </div>
+              <div className="w-full flex-1 bg-fresh-gradient p-3 text-white">
+                <span className="font-display text-xs font-extrabold leading-tight block">
+                  {t('cardLedgerTitle')}
+                </span>
+                <span className="text-[10px] text-white/85 mt-0.5 block line-clamp-2 leading-snug">
+                  {t('cardLedgerDesc')}
+                </span>
+              </div>
+            </button>
+
+            {/* Nav Card 4: Waste to Value */}
+            <button
+              type="button"
+              onClick={() => handleFeatureClick('waste')}
+              className="pressable flex flex-col overflow-hidden bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/70 rounded-[20px] fresh-shadow group cursor-pointer text-left"
+            >
+              <div className="w-full h-20 bg-gradient-to-br from-teal-50 to-emerald-100/70 dark:from-teal-950/50 dark:to-slate-800 flex items-center justify-center relative">
+                <div className="w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-teal-600 dark:text-teal-400 group-hover:scale-110 transition-transform">
+                  <i className="fa-solid fa-recycle text-lg"></i>
+                </div>
+                <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-white/90 dark:bg-slate-900/70 text-[#123F1B] dark:text-emerald-400 flex items-center justify-center text-[10px] shadow-xs">
+                  <i className="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
+                </span>
+              </div>
+              <div className="w-full flex-1 bg-fresh-gradient p-3 text-white">
+                <span className="font-display text-xs font-extrabold leading-tight block">
+                  {t('cardWasteTitle')}
+                </span>
+                <span className="text-[10px] text-white/85 mt-0.5 block line-clamp-2 leading-snug">
+                  {t('cardWasteDesc')}
+                </span>
+              </div>
+            </button>
+          </div>
+
+          {/* Nav Card 5: Emergency Food Supply (Centered below) */}
+          <button
+            type="button"
+            onClick={() => handleFeatureClick('emergency')}
+            className="pressable flex items-center gap-3 w-full p-3.5 bg-gradient-to-r from-red-600 to-red-500 dark:from-red-700 dark:to-red-600 text-white border border-red-600/20 rounded-[20px] shadow-md shadow-red-200/60 dark:shadow-none group cursor-pointer"
+          >
+            <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-all-300">
+              <i className="fa-solid fa-truck-ramp-box text-lg"></i>
+            </div>
+            <div className="flex-1 text-left">
+              <span className="font-display text-xs font-extrabold leading-tight block">{t('cardEmergencyTitle')}</span>
+              <span className="text-[10px] text-red-100 block">{t('cardEmergencyDesc')}</span>
+            </div>
+            <i className="fa-solid fa-chevron-right group-hover:translate-x-1 transition-all-300"></i>
+          </button>
+        </section>
       </div>
 
       {/* ========================================================================= */}
@@ -375,7 +511,7 @@ export default function HomeScreen({
                 type="button"
                 disabled={isLocating}
                 onClick={requestGpsLocation}
-                className="w-full bg-brand-green hover:opacity-95 disabled:opacity-70 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                className="w-full bg-fresh-gradient-r hover:opacity-95 disabled:opacity-70 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-98"
               >
                 {isLocating ? (
                   <>

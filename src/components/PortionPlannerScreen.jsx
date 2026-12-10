@@ -1,16 +1,89 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+
+const PALETTE = {
+  dark: '#123F1B',
+  mint: '#BDD3A7',
+  cream: '#E8EDD6',
+  matcha: '#90AD2E',
+  softCream: '#F4F7EB',
+};
+
+const DISH_CATALOG = [
+  {
+    id: 'capcay',
+    shortLabel: 'Capcay',
+    title: 'Nasi Ayam Capcay & Apel',
+    subtitle: 'Menu gizi seimbang dengan sayuran segar, protein ayam lokal, dan buah apel.',
+    image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=600',
+    calories: '520 Kkal',
+    protein: '28g Protein',
+    dietTag: 'Gizi Seimbang',
+    timeTag: '45 Menit',
+  },
+  {
+    id: 'taco',
+    shortLabel: 'Salad Bowl',
+    title: 'Chicken Salad Bowl & Jeruk',
+    subtitle: 'Potongan ayam panggang dengan selada organik segar dan jeruk manis lokal.',
+    image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&q=80&w=600',
+    calories: '440 Kkal',
+    protein: '32g Protein',
+    dietTag: 'Tinggi Serat',
+    timeTag: '30 Menit',
+  },
+  {
+    id: 'seblak',
+    shortLabel: 'Soto Ayam',
+    title: 'Soto Ayam & Pisang Mas',
+    subtitle: 'Kuah rempah kunyit hangat dengan suwiran ayam, bihun jagung, dan pisang.',
+    image: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&q=80&w=600',
+    calories: '480 Kkal',
+    protein: '24g Protein',
+    dietTag: 'Rempah Lokal',
+    timeTag: '40 Menit',
+  },
+  {
+    id: 'custom',
+    shortLabel: 'Kustom',
+    title: 'Resep Pilihan Sendiri',
+    subtitle: 'Tulis nama menu pilihan Anda, AI akan menghitung komposisi bahannya.',
+    image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&q=80&w=600',
+    calories: '500 Kkal',
+    protein: '26g Protein',
+    dietTag: 'AI Custom',
+    timeTag: 'Fleksibel',
+  },
+];
 
 export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers }) {
   const [dish, setDish] = useState('capcay');
   const [customDishText, setCustomDishText] = useState('Nasi Rendang Sapi & Melon');
   const [portionCount, setPortionCount] = useState(500);
   const [budgetOptimizer, setBudgetOptimizer] = useState(true);
-  
+
   const [isGenerating, setIsGenerating] = useState(false);
   const [ingredients, setIngredients] = useState([]);
   const [totalPrice, setTotalPrice] = useState(7500000);
 
-  // Run generation simulation when parameters change
+  const recipeSectionRef = useRef(null);
+
+  const activeDishIndex = DISH_CATALOG.findIndex((d) => d.id === dish);
+  const activeDish = DISH_CATALOG[activeDishIndex] || DISH_CATALOG[0];
+
+  const handlePrevDish = () => {
+    const prevIdx = activeDishIndex <= 0 ? DISH_CATALOG.length - 1 : activeDishIndex - 1;
+    setDish(DISH_CATALOG[prevIdx].id);
+  };
+
+  const handleNextDish = () => {
+    const nextIdx = (activeDishIndex + 1) % DISH_CATALOG.length;
+    setDish(DISH_CATALOG[nextIdx].id);
+  };
+
+  const scrollToRecipe = () => {
+    recipeSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   useEffect(() => {
     setIsGenerating(true);
     const timer = setTimeout(() => {
@@ -29,66 +102,66 @@ export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers })
       list = [
         { name: 'Beras Lokal (Boyolali)', weight: 0.1 * portionCount, unit: 'Kg', icon: 'wheat-awn' },
         { name: 'Daging Ayam Karanganyar', weight: 0.08 * portionCount, unit: 'Kg', icon: 'egg' },
-        { name: 'Bawang Merah & Putih Petani', weight: 0.015 * portionCount, unit: 'Kg', icon: 'pepper-hot' },
-        { name: 'Wortel & Sayuran Hijau Segar', weight: 0.12 * portionCount, unit: 'Kg', icon: 'seedling' },
-        { name: 'Apel Malang Grade B (Surplus)', weight: 1 * portionCount, unit: 'Pcs', icon: 'apple-whole' },
+        { name: 'Bawang Merah & Putih', weight: 0.015 * portionCount, unit: 'Kg', icon: 'pepper-hot' },
+        { name: 'Wortel & Sayuran Hijau', weight: 0.12 * portionCount, unit: 'Kg', icon: 'seedling' },
+        { name: 'Apel Malang Grade B', weight: 1 * portionCount, unit: 'Pcs', icon: 'apple-whole' },
       ];
     } else if (dish === 'taco') {
       list = [
-        { name: 'Daging Karkas Ayam Potong', weight: 0.1 * portionCount, unit: 'Kg', icon: 'egg' },
+        { name: 'Daging Karkas Ayam', weight: 0.1 * portionCount, unit: 'Kg', icon: 'egg' },
         { name: 'Selada & Kubis Organik', weight: 0.15 * portionCount, unit: 'Kg', icon: 'seedling' },
-        { name: 'Minyak Kelapa Sawit Curah', weight: 0.02 * portionCount, unit: 'Liter', icon: 'droplet' },
+        { name: 'Minyak Kelapa Sawit', weight: 0.02 * portionCount, unit: 'Liter', icon: 'droplet' },
         { name: 'Jeruk Manis Karanganyar', weight: 1 * portionCount, unit: 'Pcs', icon: 'lemon' },
       ];
     } else if (dish === 'seblak') {
       list = [
         { name: 'Bihun Jagung Sehat', weight: 0.08 * portionCount, unit: 'Kg', icon: 'wheat-awn' },
         { name: 'Suwiran Daging Ayam', weight: 0.06 * portionCount, unit: 'Kg', icon: 'egg' },
-        { name: 'Bawang Putih, Kunyit & Rempah', weight: 0.02 * portionCount, unit: 'Kg', icon: 'leaf' },
+        { name: 'Bawang, Kunyit & Rempah', weight: 0.02 * portionCount, unit: 'Kg', icon: 'leaf' },
         { name: 'Pisang Mas Solo Raya', weight: 1 * portionCount, unit: 'Pcs', icon: 'apple-whole' },
       ];
     } else if (dish === 'custom') {
       const lowerCustom = customDishText.toLowerCase();
-      let mainProtein = "Protein Utama Pilihan AI";
-      let proteinIcon = "egg";
-      let mainCarb = "Karbohidrat Pokok Pilihan AI";
-      let carbIcon = "wheat-awn";
-      let mainVeg = "Sayuran & Bumbu Pelengkap AI";
-      let vegIcon = "seedling";
-      let mainFruit = "Buah Gizi Pendamping AI";
-      let fruitIcon = "apple-whole";
+      let mainProtein = 'Protein Utama AI';
+      let proteinIcon = 'egg';
+      let mainCarb = 'Karbohidrat Pokok AI';
+      let carbIcon = 'wheat-awn';
+      let mainVeg = 'Sayuran & Bumbu AI';
+      let vegIcon = 'seedling';
+      let mainFruit = 'Buah Gizi Pendamping';
+      let fruitIcon = 'apple-whole';
 
-      if (lowerCustom.includes("rendang") || lowerCustom.includes("sapi") || lowerCustom.includes("daging")) {
-        mainProtein = "Daging Sapi Lokal (Boyolali)";
-        proteinIcon = "cow";
-        mainCarb = "Beras Organik Sragen";
-        mainVeg = "Rempah Rendang & Santan Kelapa";
-        vegIcon = "pepper-hot";
-      } else if (lowerCustom.includes("ikan") || lowerCustom.includes("lele") || lowerCustom.includes("nila")) {
-        mainProtein = "Ikan Segar Budidaya Mina Tani";
-        proteinIcon = "fish";
-        mainCarb = "Nasi Putih Premium";
-      } else if (lowerCustom.includes("goreng") || lowerCustom.includes("mie") || lowerCustom.includes("nasi")) {
-        mainCarb = "Beras/Mie Telur Pilihan";
-        mainProtein = "Telur & Suwiran Ayam";
+      if (lowerCustom.includes('rendang') || lowerCustom.includes('sapi') || lowerCustom.includes('daging')) {
+        mainProtein = 'Daging Sapi Lokal';
+        proteinIcon = 'cow';
+        mainCarb = 'Beras Organik Sragen';
+        mainVeg = 'Rempah Rendang & Santan';
+        vegIcon = 'pepper-hot';
+      } else if (lowerCustom.includes('ikan') || lowerCustom.includes('lele') || lowerCustom.includes('nila')) {
+        mainProtein = 'Ikan Segar Mina Tani';
+        proteinIcon = 'fish';
+        mainCarb = 'Nasi Putih Premium';
+      } else if (lowerCustom.includes('goreng') || lowerCustom.includes('mie') || lowerCustom.includes('nasi')) {
+        mainCarb = 'Beras / Mie Telur';
+        mainProtein = 'Telur & Suwiran Ayam';
       }
 
-      if (lowerCustom.includes("pisang")) {
-        mainFruit = "Pisang Mas Solo Raya";
-      } else if (lowerCustom.includes("semangka")) {
-        mainFruit = "Semangka Merah Segar";
-      } else if (lowerCustom.includes("jeruk")) {
-        mainFruit = "Jeruk Manis Karanganyar";
-        fruitIcon = "lemon";
-      } else if (lowerCustom.includes("melon")) {
-        mainFruit = "Melon Madu Grade A";
+      if (lowerCustom.includes('pisang')) {
+        mainFruit = 'Pisang Mas Solo Raya';
+      } else if (lowerCustom.includes('semangka')) {
+        mainFruit = 'Semangka Merah Segar';
+      } else if (lowerCustom.includes('jeruk')) {
+        mainFruit = 'Jeruk Manis Karanganyar';
+        fruitIcon = 'lemon';
+      } else if (lowerCustom.includes('melon')) {
+        mainFruit = 'Melon Madu Grade A';
       }
 
       list = [
         { name: mainCarb, weight: 0.09 * portionCount, unit: 'Kg', icon: carbIcon },
         { name: mainProtein, weight: 0.07 * portionCount, unit: 'Kg', icon: proteinIcon },
         { name: mainVeg, weight: 0.11 * portionCount, unit: 'Kg', icon: vegIcon },
-        { name: mainFruit, weight: 1 * portionCount, unit: 'Pcs', icon: fruitIcon }
+        { name: mainFruit, weight: 1 * portionCount, unit: 'Pcs', icon: fruitIcon },
       ];
     }
 
@@ -97,180 +170,451 @@ export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers })
   };
 
   return (
-    <section id="screen-planner" className="p-4 space-y-5 animate-[fadeIn_0.3s_ease-out]">
-      {/* Header */}
-      <div className="flex items-center gap-2">
-        <button 
-          onClick={onBackToHome} 
-          className="p-2 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 rounded-full transition-all-300 cursor-pointer"
-          title="Kembali ke Beranda"
-        >
-          <i className="fa-solid fa-arrow-left"></i>
-        </button>
-        <div>
-          <h2 className="text-xl font-extrabold text-slate-800 leading-tight">AI Portion & Recipe Planner</h2>
-          <p className="text-xs text-slate-500">Hitung presisi bahan, nilai gizi, & minimalisasi food-waste</p>
+    <section
+      id="screen-planner"
+      className="animate-[fadeIn_0.3s_ease-out] pb-10 min-h-full"
+      style={{ backgroundColor: PALETTE.cream }}
+    >
+      {/* ========================================================================= */}
+      {/* HERO SHOWCASE (Green Fork Style + Matcha / Dark Green / Mint / Cream)     */}
+      {/* ========================================================================= */}
+      <div className="relative overflow-hidden" style={{ backgroundColor: PALETTE.cream }}>
+        {/* Top Minimal Navigation Bar */}
+        <div className="px-4 pt-3 pb-1 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onBackToHome}
+            className="w-9 h-9 rounded-full flex items-center justify-center transition-all-300 cursor-pointer shadow-xs"
+            style={{
+              backgroundColor: PALETTE.mint,
+              color: PALETTE.dark,
+            }}
+            title="Kembali ke Beranda"
+          >
+            <i className="fa-solid fa-arrow-left text-sm"></i>
+          </button>
+
+          <span
+            className="text-[11px] font-extrabold tracking-wider uppercase"
+            style={{ color: PALETTE.dark }}
+          >
+            AI Portion Planner
+          </span>
+
+          <button
+            type="button"
+            onClick={scrollToRecipe}
+            className="text-[10px] font-extrabold px-3 py-1.5 rounded-full transition-all cursor-pointer"
+            style={{
+              backgroundColor: '#FFFFFF',
+              color: PALETTE.dark,
+              border: `1.5px solid ${PALETTE.matcha}`,
+            }}
+          >
+            {portionCount.toLocaleString()} Porsi
+          </button>
         </div>
-      </div>
 
-      {/* Input Card */}
-      <div className="bg-white border border-slate-100 rounded-3xl p-4 shadow-sm space-y-4">
-        <div className="space-y-2">
-          <label className="text-xs font-extrabold text-slate-500 uppercase tracking-wider block">1. Pilih Hidangan Utama</label>
-          <select 
-            id="planner-dish-select" 
-            value={dish}
-            onChange={(e) => setDish(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600 transition-all-300 cursor-pointer"
+        {/* Centered Headline Block (No 'Standar Gizi MBG' badge) */}
+        <div className="px-6 pt-5 pb-5 text-center space-y-3 relative z-10">
+          {/* Dish Title */}
+          <h2
+            className="font-display text-2xl sm:text-[26px] font-extrabold leading-tight tracking-tight px-1"
+            style={{ color: PALETTE.dark }}
           >
-            <option value="capcay">Nasi Ayam Capcay & Apel (Standar Gizi MBG)</option>
-            <option value="taco">Chicken Salad Bowl & Jeruk (Diet Sehat / Pekerja)</option>
-            <option value="seblak">Soto Ayam Padat Nutrisi & Pisang (Massal / Hajatan)</option>
-            <option value="custom">✍️ Tulis Hidangan Sendiri (Input Manual)...</option>
-          </select>
+            {dish === 'custom' && customDishText.trim() ? customDishText : activeDish.title}
+          </h2>
 
-          {/* Manual Input Field (Shown based on selection) - Task 2.1 & 2.2 */}
-          <div 
-            id="custom-dish-input-container" 
-            className={`transition-all duration-300 ${dish === 'custom' ? 'block' : 'hidden'}`}
+          {/* Concise Subtitle */}
+          <p
+            className="text-xs leading-relaxed max-w-[300px] mx-auto font-medium"
+            style={{ color: 'rgba(18, 63, 27, 0.78)' }}
           >
-            <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block mt-2">Tulis Hidangan Pilihan Anda</label>
-            <input 
-              type="text" 
-              id="planner-custom-dish" 
-              value={customDishText}
-              onChange={(e) => setCustomDishText(e.target.value)}
-              placeholder="Ketik resep kustom (misal: Nasi Rendang Daging & Melon)..." 
-              className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-600 transition-all-300"
-            />
+            {activeDish.subtitle}
+          </p>
+
+          {/* Primary CTA Pill Button: "See Your Recipe" -> Smooth Scroll Down */}
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={scrollToRecipe}
+              className="pressable inline-flex items-center gap-2.5 text-xs font-extrabold pl-4 pr-1.5 py-1.5 rounded-full shadow-md transition-all-300 cursor-pointer"
+              style={{
+                backgroundColor: PALETTE.matcha,
+                color: '#FFFFFF',
+                boxShadow: '0 8px 20px -6px rgba(18, 63, 27, 0.35)',
+              }}
+            >
+              <span>See Your Recipe</span>
+              <span
+                className="w-6 h-6 rounded-full flex items-center justify-center"
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  color: PALETTE.dark,
+                }}
+              >
+                <i className="fa-solid fa-arrow-down text-[10px]"></i>
+              </span>
+            </button>
           </div>
         </div>
 
-        {/* Portion Slider - Task 3.2 */}
-        <div className="space-y-2.5">
-          <div className="flex justify-between items-center">
-            <label className="text-xs font-extrabold text-slate-500 uppercase tracking-wider block">2. Tentukan Jumlah Porsi</label>
-            <span id="portion-value-display" className="text-sm font-black text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100">
+        {/* Curved Organic Green Wave + Centered Plate Visual + Floating Badges */}
+        <div className="relative pt-10 pb-6 px-4">
+          {/* Sweeping Organic Wave Background */}
+          <div className="absolute inset-x-0 top-0 bottom-0 pointer-events-none overflow-hidden">
+            <svg
+              viewBox="0 0 400 220"
+              preserveAspectRatio="none"
+              className="w-full h-full"
+            >
+              <path
+                d="M0,42 Q105,12 205,46 T400,20 L400,220 L0,220 Z"
+                fill={PALETTE.dark}
+              />
+            </svg>
+          </div>
+
+          {/* Floating Nutrition & Info Pills */}
+          <div className="relative z-20 flex justify-between items-start mb-1 px-1">
+            <div className="space-y-1.5">
+              <div
+                className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm"
+                style={{ backgroundColor: '#FFFFFF', color: PALETTE.dark }}
+              >
+                <i className="fa-solid fa-fire text-[10px]" style={{ color: PALETTE.matcha }}></i>
+                <span>{activeDish.calories}</span>
+              </div>
+              <div className="block">
+                <div
+                  className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm"
+                  style={{ backgroundColor: '#FFFFFF', color: PALETTE.dark }}
+                >
+                  <i className="fa-solid fa-dumbbell text-[10px]" style={{ color: PALETTE.matcha }}></i>
+                  <span>{activeDish.protein}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 text-right">
+              <div
+                className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm"
+                style={{ backgroundColor: '#FFFFFF', color: PALETTE.dark }}
+              >
+                <i className="fa-solid fa-leaf text-[10px]" style={{ color: PALETTE.matcha }}></i>
+                <span>{activeDish.dietTag}</span>
+              </div>
+              <div className="block">
+                <div
+                  className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm"
+                  style={{ backgroundColor: '#FFFFFF', color: PALETTE.dark }}
+                >
+                  <i className="fa-regular fa-clock text-[10px]" style={{ color: PALETTE.matcha }}></i>
+                  <span>{activeDish.timeTag}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Plate Photo + Left/Right Carousel Arrows */}
+          <div className="relative z-10 flex items-center justify-between -mt-2">
+            <button
+              type="button"
+              onClick={handlePrevDish}
+              className="w-9 h-9 rounded-full flex items-center justify-center transition-all-300 cursor-pointer shrink-0"
+              style={{
+                border: `1.5px solid ${PALETTE.mint}`,
+                backgroundColor: 'rgba(189, 211, 167, 0.16)',
+                color: '#FFFFFF',
+              }}
+              title="Menu Sebelumnya"
+            >
+              <i className="fa-solid fa-arrow-left text-xs"></i>
+            </button>
+
+            <div
+              className="w-44 h-44 sm:w-48 sm:h-48 rounded-full p-2 shadow-2xl mx-auto"
+              style={{
+                backgroundColor: 'rgba(189, 211, 167, 0.35)',
+                border: `2px solid ${PALETTE.mint}`,
+              }}
+            >
+              <div
+                className="w-full h-full rounded-full overflow-hidden"
+                style={{
+                  border: `4px solid ${PALETTE.cream}`,
+                  backgroundColor: PALETTE.cream,
+                }}
+              >
+                <img
+                  key={activeDish.id}
+                  src={activeDish.image}
+                  alt={activeDish.title}
+                  className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleNextDish}
+              className="w-9 h-9 rounded-full flex items-center justify-center shadow-md transition-all-300 cursor-pointer shrink-0"
+              style={{
+                backgroundColor: PALETTE.cream,
+                color: PALETTE.dark,
+              }}
+              title="Menu Berikutnya"
+            >
+              <i className="fa-solid fa-arrow-right text-xs"></i>
+            </button>
+          </div>
+
+          {/* Subtle Dish Indicator Dots */}
+          <div className="relative z-10 flex justify-center gap-1.5 pt-3">
+            {DISH_CATALOG.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setDish(item.id)}
+                className="h-1.5 rounded-full transition-all duration-300 cursor-pointer"
+                style={{
+                  width: dish === item.id ? '20px' : '6px',
+                  backgroundColor: dish === item.id ? PALETTE.matcha : 'rgba(232, 237, 214, 0.45)',
+                }}
+                title={item.shortLabel}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* SIMPLE & CLEAN RECIPE / PORTION SECTION (Scroll Target)                   */}
+      {/* ========================================================================= */}
+      <div ref={recipeSectionRef} className="px-4 pt-5 space-y-4 scroll-mt-3">
+        {/* Compact Menu Selector Chips */}
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          {DISH_CATALOG.map((item) => {
+            const isSelected = dish === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setDish(item.id)}
+                className="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all-300 cursor-pointer shrink-0 shadow-2xs"
+                style={{
+                  backgroundColor: isSelected ? PALETTE.dark : '#FFFFFF',
+                  color: isSelected ? '#FFFFFF' : PALETTE.dark,
+                  border: `1px solid ${isSelected ? PALETTE.dark : PALETTE.mint}`,
+                }}
+              >
+                {item.shortLabel}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Custom Dish Input (Only when 'custom' is active) */}
+        {dish === 'custom' && (
+          <input
+            type="text"
+            id="planner-custom-dish"
+            value={customDishText}
+            onChange={(e) => setCustomDishText(e.target.value)}
+            placeholder="Ketik nama menu (misal: Nasi Rendang & Melon)..."
+            className="w-full rounded-2xl px-4 py-3 text-xs font-bold focus:outline-none"
+            style={{
+              backgroundColor: '#FFFFFF',
+              color: PALETTE.dark,
+              border: `1.5px solid ${PALETTE.matcha}`,
+            }}
+          />
+        )}
+
+        {/* Simple Portion & Budget Card */}
+        <div
+          className="rounded-3xl p-4 fresh-shadow space-y-3.5"
+          style={{
+            backgroundColor: '#FFFFFF',
+            border: `1px solid ${PALETTE.mint}`,
+          }}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold" style={{ color: PALETTE.dark }}>
+              Jumlah Porsi
+            </span>
+            <span
+              id="portion-value-display"
+              className="text-xs font-black px-3 py-1 rounded-full"
+              style={{
+                backgroundColor: PALETTE.cream,
+                color: PALETTE.dark,
+              }}
+            >
               {portionCount.toLocaleString()} Porsi
             </span>
           </div>
 
-          <input 
-            type="range" 
-            id="portion-range" 
-            min="1" 
-            max="2000" 
-            value={portionCount} 
-            step="1" 
+          <input
+            type="range"
+            id="portion-range"
+            min="1"
+            max="2000"
+            value={portionCount}
+            step="1"
             onChange={(e) => setPortionCount(Math.max(1, parseInt(e.target.value) || 1))}
-            className="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+            className="w-full h-2 rounded-lg appearance-none cursor-pointer"
+            style={{
+              backgroundColor: PALETTE.cream,
+              accentColor: PALETTE.matcha,
+            }}
           />
 
-          <div className="flex justify-between text-[10px] text-slate-400 font-bold">
-            <span>1 Porsi</span>
-            <span>1,000 Porsi</span>
-            <span>2,000 Porsi</span>
+          <div className="flex flex-wrap gap-1.5">
+            {[1, 10, 50, 200, 500, 1000].map((p) => {
+              const isSelected = portionCount === p;
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setPortionCount(p)}
+                  className="px-2.5 py-1 rounded-full text-[10px] font-bold transition-all cursor-pointer"
+                  style={{
+                    backgroundColor: isSelected ? PALETTE.matcha : PALETTE.cream,
+                    color: isSelected ? '#FFFFFF' : PALETTE.dark,
+                  }}
+                >
+                  {p}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Quick preset buttons */}
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {[1, 10, 50, 200, 500, 1000].map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setPortionCount(p)}
-                className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
-                  portionCount === p 
-                    ? 'bg-emerald-600 text-white shadow-xs' 
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {p} {p === 1 ? 'Porsi' : 'Porsi'}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Budget Optimizer Switch */}
-        <div className="flex items-center justify-between p-3 bg-emerald-50/50 rounded-2xl border border-emerald-100/30">
-          <div className="flex gap-2 items-center">
-            <i className="fa-solid fa-coins text-emerald-600 text-sm"></i>
-            <div>
-              <p className="text-xs font-bold text-slate-800">Optimasi Anggaran AI</p>
-              <p className="text-[9px] text-slate-500">Rekomendasikan bahan pangan lokal termurah</p>
-            </div>
-          </div>
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input 
-              type="checkbox" 
-              id="budget-toggle" 
-              checked={budgetOptimizer}
-              onChange={(e) => setBudgetOptimizer(e.target.checked)}
-              className="sr-only peer"
-            />
-            <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
-          </label>
-        </div>
-      </div>
-
-      {/* Interactive Outputs Card */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-extrabold text-slate-400 tracking-wider uppercase">Estimasi Kebutuhan Bahan Baku</h3>
-          
-          {/* AI Generated Badge (Pulsing Effect) - Task 2.3 */}
-          <div className="flex items-center gap-1.5" id="ai-badge-status">
-            {isGenerating ? (
-              <span className="bg-amber-100 text-amber-800 text-[9px] px-2 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse">
-                <i className="fa-solid fa-wand-magic-sparkles text-amber-600"></i> AI Generating...
-              </span>
-            ) : (
-              <span className="bg-emerald-100 text-emerald-800 text-[9px] px-2 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse">
-                <i className="fa-solid fa-wand-magic-sparkles text-emerald-600"></i> ✨ AI Generated
-              </span>
-            )}
-            <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1"><i className="fa-solid fa-shield-halved"></i> Gizi Seimbang</span>
+          {/* Minimal Budget Toggle */}
+          <div
+            className="pt-2.5 flex items-center justify-between"
+            style={{ borderTop: `1px solid ${PALETTE.cream}` }}
+          >
+            <span className="text-xs font-bold flex items-center gap-2" style={{ color: PALETTE.dark }}>
+              <i className="fa-solid fa-coins" style={{ color: PALETTE.matcha }}></i>
+              Optimasi Hemat AI
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={budgetOptimizer}
+              onClick={() => setBudgetOptimizer((prev) => !prev)}
+              className="w-10 h-5 rounded-full p-0.5 transition-all cursor-pointer flex items-center"
+              style={{
+                backgroundColor: budgetOptimizer ? PALETTE.matcha : PALETTE.mint,
+                justifyContent: budgetOptimizer ? 'flex-end' : 'flex-start',
+              }}
+            >
+              <span className="w-4 h-4 rounded-full bg-white shadow-xs block"></span>
+            </button>
           </div>
         </div>
 
-        {/* Dynamic Ingredients Card */}
-        <div className="bg-white border border-slate-100 rounded-3xl p-4 shadow-sm space-y-3">
-          <div id="ingredients-container" className="space-y-2.5">
+        {/* Simple Ingredients List Card */}
+        <div
+          className="rounded-3xl p-4 fresh-shadow space-y-3"
+          style={{
+            backgroundColor: '#FFFFFF',
+            border: `1px solid ${PALETTE.mint}`,
+          }}
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-sm font-extrabold" style={{ color: PALETTE.dark }}>
+              Bahan Resep
+            </h3>
+            <span
+              id="ai-badge-status"
+              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 ${
+                isGenerating ? 'animate-pulse' : ''
+              }`}
+              style={{
+                backgroundColor: PALETTE.cream,
+                color: PALETTE.dark,
+              }}
+            >
+              <i className="fa-solid fa-wand-magic-sparkles" style={{ color: PALETTE.matcha }}></i>
+              {isGenerating ? 'Menghitung...' : 'AI Presisi'}
+            </span>
+          </div>
+
+          <div id="ingredients-container" className="space-y-2">
             {ingredients.map((ing, idx) => (
-              <div 
-                key={idx} 
-                className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-100 rounded-2xl text-xs hover:bg-slate-100/50 transition-all-300"
+              <div
+                key={idx}
+                className="flex items-center justify-between p-2.5 rounded-2xl text-xs"
+                style={{
+                  backgroundColor: PALETTE.softCream,
+                  border: `1px solid ${PALETTE.cream}`,
+                }}
               >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 bg-emerald-100 text-emerald-800 rounded-lg flex items-center justify-center">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                    style={{
+                      backgroundColor: PALETTE.mint,
+                      color: PALETTE.dark,
+                    }}
+                  >
                     <i className={`fa-solid fa-${ing.icon}`}></i>
                   </div>
-                  <span className="font-bold text-slate-800">{ing.name}</span>
+                  <span className="font-bold truncate" style={{ color: PALETTE.dark }}>
+                    {ing.name}
+                  </span>
                 </div>
-                <span className="font-extrabold text-slate-555 bg-white border border-slate-100 px-2 py-1 rounded-xl shadow-3xs">
+                <span
+                  className="font-extrabold px-2.5 py-1 rounded-xl shrink-0 ml-2"
+                  style={{
+                    backgroundColor: '#FFFFFF',
+                    color: PALETTE.dark,
+                    border: `1px solid ${PALETTE.mint}`,
+                  }}
+                >
                   {ing.weight < 1 && ing.unit !== 'Pcs'
                     ? ing.weight.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 3 })
-                    : ing.weight.toLocaleString(undefined, { maximumFractionDigits: 1 })
-                  } {ing.unit}
+                    : ing.weight.toLocaleString(undefined, { maximumFractionDigits: 1 })}{' '}
+                  {ing.unit}
                 </span>
               </div>
             ))}
           </div>
 
-          <div className="border-t border-slate-100 pt-3 flex justify-between items-center">
+          {/* Simple Footer Total & Action */}
+          <div
+            className="pt-3 flex items-center justify-between gap-3"
+            style={{ borderTop: `1px solid ${PALETTE.cream}` }}
+          >
             <div>
-              <span className="text-[9px] text-slate-400 font-bold block uppercase tracking-wider">ESTIMASI TOTAL BIAYA</span>
-              <span id="total-price-display" className="text-base font-extrabold text-emerald-800 flex items-center gap-1">
-                Rp {totalPrice.toLocaleString()} 
-                <span className="text-[9px] bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.5 rounded-full"><i className="fa-solid fa-link"></i> BC Verified</span>
+              <span
+                className="text-[10px] font-bold block"
+                style={{ color: 'rgba(18, 63, 27, 0.65)' }}
+              >
+                Estimasi Biaya
+              </span>
+              <span
+                id="total-price-display"
+                className="font-display text-base font-extrabold"
+                style={{ color: PALETTE.dark }}
+              >
+                Rp {totalPrice.toLocaleString()}
               </span>
             </div>
-            
-            <button 
-              onClick={onConnectFarmers} 
-              className="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 h-12 rounded-2xl transition-all-300 flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95"
+
+            <button
+              type="button"
+              onClick={onConnectFarmers}
+              className="pressable text-xs font-bold px-4 py-3 rounded-2xl transition-all-300 flex items-center gap-1.5 shadow-sm cursor-pointer shrink-0"
+              style={{
+                backgroundColor: PALETTE.dark,
+                color: '#FFFFFF',
+              }}
             >
-              <i className="fa-solid fa-cart-shopping"></i> Hubungkan Petani Lokal
+              <i className="fa-solid fa-cart-shopping" style={{ color: PALETTE.mint }}></i>
+              <span>Pesan Petani</span>
             </button>
           </div>
         </div>

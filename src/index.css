@@ -3,21 +3,71 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-emerald-50: #f0fdf4;
-  --color-emerald-100: #dcfce7;
-  --color-emerald-600: #059669;
-  --color-emerald-700: #047857;
-  --color-emerald-800: #065f46;
-  --color-emerald-900: #064e3b;
-  --color-amber-500: #f59e0b;
-  --color-amber-600: #d97706;
+  /* Signature Matcha & Botanical Palette */
+  --color-dark-green: #123F1B;
+  --color-mint-green: #BDD3A7;
+  --color-cream: #E8EDD6;
+  --color-matcha: #90AD2E;
+
+  /* Global Emerald Scale remapped to Matcha / Dark Green / Mint / Cream */
+  --color-emerald-50: #F4F7EB;
+  --color-emerald-100: #E8EDD6;
+  --color-emerald-200: #D5E2BE;
+  --color-emerald-300: #BDD3A7;
+  --color-emerald-400: #A4BE65;
+  --color-emerald-500: #90AD2E;
+  --color-emerald-600: #5B8124;
+  --color-emerald-700: #295922;
+  --color-emerald-800: #123F1B;
+  --color-emerald-900: #0C2E13;
+  --color-emerald-950: #071F0C;
+
+  /* Harmonize Green & Teal Accents across all screens */
+  --color-green-50: #F4F7EB;
+  --color-green-100: #E8EDD6;
+  --color-green-200: #BDD3A7;
+  --color-green-400: #A4BE65;
+  --color-green-500: #90AD2E;
+  --color-green-600: #5B8124;
+  --color-green-700: #123F1B;
+  --color-teal-50: #EEF4E3;
+  --color-teal-100: #DCE8CB;
+  --color-teal-200: #BDD3A7;
+  --color-teal-400: #90AD2E;
+  --color-teal-500: #7A9A2B;
+  --color-teal-600: #3E6D23;
+  --color-teal-700: #123F1B;
+  --color-teal-800: #0E3416;
+  --color-teal-900: #0A2610;
+
+  --color-amber-500: #d99b26;
+  --color-amber-600: #b87e14;
   --font-sans: 'Inter', sans-serif;
   --font-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
 }
 
+:root {
+  --p-dark: #123F1B;
+  --p-mint: #BDD3A7;
+  --p-cream: #E8EDD6;
+  --p-matcha: #90AD2E;
+  --color-emerald-50: #F4F7EB;
+  --color-emerald-100: #E8EDD6;
+  --color-emerald-200: #D5E2BE;
+  --color-emerald-300: #BDD3A7;
+  --color-emerald-400: #A4BE65;
+  --color-emerald-500: #90AD2E;
+  --color-emerald-600: #5B8124;
+  --color-emerald-700: #295922;
+  --color-emerald-800: #123F1B;
+  --color-emerald-900: #0C2E13;
+  --color-emerald-950: #071F0C;
+}
+
 body {
   font-family: 'Inter', sans-serif;
-  background-color: #f8fafc;
+  background-color: #E8EDD6;
+  color: #123F1B;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -37,7 +87,7 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #BDD3A7;
   border-radius: 3px;
 }
 
@@ -102,15 +152,34 @@ body {
 }
 
 .text-brand-green {
-  color: #327514;
+  color: #123F1B;
 }
 
 .text-brand-brown {
-  color: #8a735c;
+  color: #5B6B46;
 }
 
 .bg-brand-green-gradient {
-  background: linear-gradient(90deg, #327514 0%, #7dbd3e 100%);
+  background: linear-gradient(90deg, #123F1B 0%, #90AD2E 100%);
+}
+
+/* Matcha & Dark Green Theme Utilities */
+.bg-fresh-gradient {
+  background: linear-gradient(125deg, #90AD2E 0%, #426E23 50%, #123F1B 100%);
+}
+
+.bg-fresh-gradient-r {
+  background: linear-gradient(90deg, #90AD2E 0%, #426E23 52%, #123F1B 100%);
+}
+
+.bg-fresh-gradient-dark {
+  background: linear-gradient(135deg, #5B8124 0%, #123F1B 100%);
+}
+
+.fresh-shadow {
+  box-shadow:
+    0 2px 6px rgba(18, 63, 27, 0.06),
+    0 10px 24px -8px rgba(18, 63, 27, 0.16);
 }
 
 .image-fade-bottom {

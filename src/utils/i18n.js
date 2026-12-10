@@ -3,8 +3,9 @@ export const translations = {
     // Navbar
     navHome: "Beranda",
     navPlanner: "Portion AI",
-    navHaccp: "HACCP Scan",
-    navLedger: "Ledger BC",
+    navHaccp: "Panganify Scan",
+    navLedger: "Find Supply",
+    navWaste: "Waste to Value",
     
     // Welcome Screen
     welcomeHeadlinePart1: "Smart",
@@ -112,8 +113,9 @@ export const translations = {
     // Navbar
     navHome: "Home",
     navPlanner: "Portion AI",
-    navHaccp: "HACCP Scan",
-    navLedger: "Ledger BC",
+    navHaccp: "Panganify Scan",
+    navLedger: "Find Supply",
+    navWaste: "Waste to Value",
     
     // Welcome Screen
     welcomeHeadlinePart1: "Smart",

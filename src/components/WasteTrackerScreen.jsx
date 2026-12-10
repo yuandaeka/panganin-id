@@ -254,7 +254,7 @@ export default function WasteTrackerScreen({
                       y1="50%" 
                       x2={`${leftPercent}%`} 
                       y2={`${topPercent}%`} 
-                      stroke={selectedPartnerId === p.id ? "#f59e0b" : "#059669"} 
+                      stroke={selectedPartnerId === p.id ? "#d99b26" : "#90AD2E"} 
                       strokeWidth={selectedPartnerId === p.id ? "2.5" : "1.5"}
                       strokeDasharray="3 3"
                     />

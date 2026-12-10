@@ -5,7 +5,7 @@ export default function WelcomeScreen({ onStart }) {
   const { t } = useLanguage();
 
   return (
-    <div className="relative w-full h-full bg-[#fdfdfc] dark:bg-slate-900 overflow-hidden flex flex-col justify-between animate-[fadeIn_0.4s_ease-out]">
+    <div className="relative w-full h-full bg-[#E8EDD6] dark:bg-slate-900 overflow-hidden flex flex-col justify-between animate-[fadeIn_0.4s_ease-out]">
       {/* Top section with Hero Image */}
       <div className="relative h-[48%] sm:h-[50%] w-full">
         {/* Hero Image with bottom fade mask */}
@@ -23,7 +23,7 @@ export default function WelcomeScreen({ onStart }) {
       </div>
 
       {/* Bottom section with Text Headline & Action CTA */}
-      <div className="flex-1 flex flex-col justify-end px-8 pb-10 z-10 relative bg-gradient-to-t from-[#fcfcfa] via-[#fcfcfa] to-transparent dark:from-slate-900 dark:via-slate-900 dark:to-transparent pt-4">
+      <div className="flex-1 flex flex-col justify-end px-8 pb-10 z-10 relative bg-gradient-to-t from-[#E8EDD6] via-[#E8EDD6] to-transparent dark:from-slate-900 dark:via-slate-900 dark:to-transparent pt-4">
         {/* Logo & Headline Text */}
         <div className="text-center mb-8 relative">
           {/* Logo P Standalone replacing Discovery text */}
@@ -47,7 +47,7 @@ export default function WelcomeScreen({ onStart }) {
             <svg
               className="w-full h-full opacity-80"
               fill="none"
-              stroke="#8a735c"
+              stroke="#90AD2E"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth="2.5"
