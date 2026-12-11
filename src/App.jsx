@@ -78,8 +78,11 @@ export default function App() {
       
       {/* MAIN INTERACTIVE HUB (Full-screen on all phones including iPhone Pro Max; centered frame on tablet/desktop) */}
       <main
-        className="w-full md:max-w-[460px] bg-[#F7F9F0] dark:bg-slate-900 shadow-xl shadow-[#123F1B]/10 dark:shadow-slate-950/20 flex flex-col relative overflow-hidden"
-        style={{ height: '100dvh' }}
+        className="w-full md:max-w-[460px] dark:bg-slate-900 shadow-xl shadow-[#123F1B]/10 dark:shadow-slate-950/20 flex flex-col relative overflow-hidden"
+        style={{
+          height: '100dvh',
+          backgroundColor: activePage === 'home' ? '#E8EDD6' : '#F7F9F0',
+        }}
       >
         
         {/* Top brand header, hidden on home, ledger (Find Supply), waste (Waste to Value), welcome, and chatbot screens */}
@@ -227,7 +230,7 @@ export default function App() {
               style={{
                 width: '50px',
                 height: '50px',
-                background: 'linear-gradient(135deg, #90AD2E 0%, #123F1B 100%)',
+                backgroundColor: '#123F1B',
                 border: '2.5px solid #E8EDD6',
                 boxShadow: '0 8px 20px -4px rgba(18, 63, 27, 0.45)',
               }}

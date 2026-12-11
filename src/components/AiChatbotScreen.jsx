@@ -194,7 +194,7 @@ export default function AiChatbotScreen({ onClose }) {
       className="flex-1 flex flex-col animate-[fadeIn_0.3s_ease-out] bg-white relative overflow-hidden"
     >
       {/* Full-Screen Header panel */}
-      <div className="bg-gradient-to-r from-emerald-800 to-emerald-950 text-white px-4 py-4 flex items-center justify-between shrink-0 shadow-md">
+      <div className="text-white px-4 py-4 flex items-center justify-between shrink-0 shadow-md" style={{ backgroundColor: '#123F1B' }}>
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center p-1 border border-emerald-600/50 shadow-sm shrink-0 overflow-hidden">
             <img src="/panganify.png" alt="Panganify AI" className="w-full h-full object-contain" />

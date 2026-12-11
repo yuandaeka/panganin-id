@@ -1087,8 +1087,8 @@ export default function WasteTrackerScreen({
               disabled={!isMatchFormReady}
               className="pressable w-full py-3 px-4 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition-all-300"
               style={{
-                background: isMatchFormReady
-                  ? 'linear-gradient(90deg, #90AD2E 0%, #123F1B 100%)'
+                backgroundColor: isMatchFormReady
+                  ? '#123F1B'
                   : PALETTE.mint,
                 color: isMatchFormReady ? '#FFFFFF' : 'rgba(18, 63, 27, 0.55)',
                 cursor: isMatchFormReady ? 'pointer' : 'not-allowed',

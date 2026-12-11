@@ -176,17 +176,17 @@ body {
   background: linear-gradient(90deg, #123F1B 0%, #90AD2E 100%);
 }
 
-/* Matcha & Dark Green Theme Utilities */
+/* Matcha & Dark Green Theme Utilities (Solid Dark Green matching Portion AI) */
 .bg-fresh-gradient {
-  background: linear-gradient(125deg, #90AD2E 0%, #426E23 50%, #123F1B 100%);
+  background: #123F1B;
 }
 
 .bg-fresh-gradient-r {
-  background: linear-gradient(90deg, #90AD2E 0%, #426E23 52%, #123F1B 100%);
+  background: #123F1B;
 }
 
 .bg-fresh-gradient-dark {
-  background: linear-gradient(135deg, #5B8124 0%, #123F1B 100%);
+  background: #123F1B;
 }
 
 .fresh-shadow {

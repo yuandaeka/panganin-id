@@ -16,6 +16,7 @@ const SCAN_CATEGORIES = [
     badge: 'Foto + Info Wajib',
     icon: 'fa-carrot',
     headerTitle: 'Scan Bahan Pangan',
+    image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=600',
   },
   {
     id: 'penyimpanan',
@@ -24,6 +25,7 @@ const SCAN_CATEGORIES = [
     badge: 'Foto + Suhu (Opsional)',
     icon: 'fa-snowflake',
     headerTitle: 'Scan Penyimpanan',
+    image: 'https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?auto=format&fit=crop&q=80&w=600',
   },
   {
     id: 'dapur',
@@ -32,6 +34,7 @@ const SCAN_CATEGORIES = [
     badge: 'Foto Langsung',
     icon: 'fa-kitchen-set',
     headerTitle: 'Scan Area Dapur',
+    image: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&q=80&w=600',
   },
   {
     id: 'kemasan',
@@ -40,6 +43,7 @@ const SCAN_CATEGORIES = [
     badge: 'Foto + Detail (Opsional)',
     icon: 'fa-box-open',
     headerTitle: 'Scan Kemasan Matang',
+    image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=600',
   },
 ];
 
@@ -323,7 +327,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
         {/* Highlight Banner */}
         <div
           className="rounded-3xl p-4 text-white fresh-shadow relative overflow-hidden"
-          style={{ background: 'linear-gradient(125deg, #90AD2E 0%, #426E23 50%, #123F1B 100%)' }}
+          style={{ backgroundColor: '#123F1B' }}
         >
           <div className="relative z-10 flex items-center gap-3">
             <div
@@ -364,24 +368,39 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                   border: `1.5px solid ${PALETTE.mint}`,
                 }}
               >
-                {/* Top Visual Area */}
+                {/* Top Visual Photo Area */}
                 <div
-                  className="w-full h-24 flex flex-col items-center justify-center relative px-3"
-                  style={{
-                    background: `linear-gradient(135deg, ${PALETTE.cream} 0%, ${PALETTE.mint} 100%)`,
-                  }}
+                  className="w-full h-28 relative overflow-hidden"
+                  style={{ backgroundColor: PALETTE.cream }}
                 >
+                  <img
+                    src={cat.image}
+                    alt={cat.title}
+                    className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
+                  />
+                  {/* Subtle botanical gradient overlay for crisp badge legibility */}
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, rgba(18,63,27,0.18) 0%, rgba(18,63,27,0.05) 55%, rgba(18,63,27,0.55) 100%)',
+                    }}
+                  ></div>
+
+                  {/* Step Number Badge */}
                   <span
-                    className="absolute top-2.5 left-2.5 w-6 h-6 rounded-full text-[10px] font-black flex items-center justify-center"
-                    style={{ backgroundColor: PALETTE.dark, color: PALETTE.cream }}
+                    className="absolute top-2.5 left-2.5 w-6 h-6 rounded-full text-[10px] font-black flex items-center justify-center shadow-sm"
+                    style={{ backgroundColor: PALETTE.dark, color: PALETTE.cream, border: '1.5px solid rgba(232,237,214,0.6)' }}
                   >
                     {idx + 1}
                   </span>
+
+                  {/* Floating Category Icon Pill */}
                   <div
-                    className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center group-hover:scale-110 transition-transform"
+                    className="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-xl bg-white/95 backdrop-blur-xs shadow-md flex items-center justify-center group-hover:scale-110 transition-transform"
                     style={{ color: PALETTE.dark }}
                   >
-                    <i className={`fa-solid ${cat.icon} text-xl`}></i>
+                    <i className={`fa-solid ${cat.icon} text-sm`}></i>
                   </div>
                 </div>
 
@@ -818,8 +837,8 @@ export default function HaccpScannerScreen({ onBackToHome }) {
         onClick={handleAnalyze}
         className="pressable w-full py-3.5 px-4 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 shadow-md transition-all-300"
         style={{
-          background: isReadyToAnalyze
-            ? 'linear-gradient(90deg, #90AD2E 0%, #123F1B 100%)'
+          backgroundColor: isReadyToAnalyze
+            ? '#123F1B'
             : PALETTE.mint,
           color: isReadyToAnalyze ? '#FFFFFF' : 'rgba(18, 63, 27, 0.55)',
           cursor: isReadyToAnalyze ? 'pointer' : 'not-allowed',

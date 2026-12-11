@@ -11,6 +11,49 @@ const KITCHEN_PRESETS = [
   { name: "Dapur MBG Semarang", city: "Semarang, Jawa Tengah", tag: "Sentra Pesisir" }
 ];
 
+const IMPACT_BY_PERIOD = {
+  month: {
+    label: 'This Month',
+    meals: '12,480',
+    wastePrevented: '128 kg',
+    wasteRecovered: '76 kg',
+    safetyChecks: '42',
+    farmers: '18',
+    costSaved: 'Rp 3.250.000',
+    goalPercent: 83,
+    goalTarget: 'Manage 15,000 meals sustainably this month.',
+    goalProgress: '12,480 / 15,000 portions',
+    trends: [
+      { label: 'Jul', value: 5200, height: 36 },
+      { label: 'Aug', value: 7400, height: 50 },
+      { label: 'Sep', value: 8600, height: 58 },
+      { label: 'Oct', value: 10100, height: 68 },
+      { label: 'Nov', value: 11500, height: 78 },
+      { label: 'Dec', value: 12480, height: 86 },
+    ],
+  },
+  week: {
+    label: 'This Week',
+    meals: '3,120',
+    wastePrevented: '34 kg',
+    wasteRecovered: '21 kg',
+    safetyChecks: '12',
+    farmers: '9',
+    costSaved: 'Rp 840.000',
+    goalPercent: 78,
+    goalTarget: 'Manage 4,000 meals sustainably this week.',
+    goalProgress: '3,120 / 4,000 portions',
+    trends: [
+      { label: 'Mon', value: 480, height: 48 },
+      { label: 'Tue', value: 510, height: 54 },
+      { label: 'Wed', value: 540, height: 60 },
+      { label: 'Thu', value: 495, height: 52 },
+      { label: 'Fri', value: 565, height: 74 },
+      { label: 'Sat', value: 530, height: 68 },
+    ],
+  },
+};
+
 export default function HomeScreen({ 
   onSwitchTab, 
   onSelectArticle, 
@@ -30,6 +73,12 @@ export default function HomeScreen({
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [customLocationInput, setCustomLocationInput] = useState('');
+
+  // Impact Overview states
+  const [impactPeriod, setImpactPeriod] = useState('month');
+  const [selectedTrendIdx, setSelectedTrendIdx] = useState(5);
+  const activeImpact = IMPACT_BY_PERIOD[impactPeriod] || IMPACT_BY_PERIOD.month;
+  const activeTrend = activeImpact.trends[selectedTrendIdx] || activeImpact.trends[activeImpact.trends.length - 1];
 
   // Handle GPS location request (calls browser Geolocation API)
   const requestGpsLocation = () => {
@@ -122,13 +171,20 @@ export default function HomeScreen({
   };
 
   return (
-    <section id="screen-home" className="animate-[fadeIn_0.3s_ease-out] dark:text-slate-100 pb-20">
+    <section
+      id="screen-home"
+      className="animate-[fadeIn_0.3s_ease-out] dark:text-slate-100 pb-20 min-h-full"
+      style={{ backgroundColor: '#E8EDD6' }}
+    >
       {/* ========================================================================= */}
-      {/* CURVED FRESH-GREEN TOP HEADER (Reference Style)                           */}
+      {/* CURVED DARK-GREEN TOP HEADER (Matching Portion AI Palette)                */}
       {/* ========================================================================= */}
       <div
-        className="bg-fresh-gradient rounded-b-[28px] px-4 pb-5 text-white shadow-md relative overflow-hidden"
-        style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 18px)' }}
+        className="rounded-b-[28px] px-4 pb-5 text-white shadow-md relative overflow-hidden"
+        style={{
+          backgroundColor: '#123F1B',
+          paddingTop: 'calc(env(safe-area-inset-top, 0px) + 18px)',
+        }}
       >
         {/* Subtle decorative highlight */}
         <div className="pointer-events-none absolute -top-10 -left-10 w-36 h-36 rounded-full bg-white/10 blur-2xl"></div>
@@ -211,9 +267,12 @@ export default function HomeScreen({
           </div>
         </div>
 
-        {/* Global Search Bar (Reference Fresh Green Gradient Pill) */}
+        {/* Global Search Bar (Solid Dark Green Pill matching Portion AI) */}
         <section className="relative z-10">
-          <div className="bg-fresh-gradient-r rounded-full px-4 py-2.5 flex items-center gap-2.5 shadow-sm">
+          <div
+            className="rounded-full px-4 py-2.5 flex items-center gap-2.5 shadow-sm"
+            style={{ backgroundColor: '#123F1B' }}
+          >
             <i className="fa-solid fa-magnifying-glass text-white/80 text-xs shrink-0"></i>
             <input
               type="text"
@@ -319,12 +378,13 @@ export default function HomeScreen({
             </div>
           </div>
 
-          {/* Quick Menu Actions (Reference Paired Gradient + Outline Pill Buttons) */}
+          {/* Quick Menu Actions (Matching Portion AI Matcha CTA + White Outline Button) */}
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => handleFeatureClick('haccp')}
-              className="pressable bg-fresh-gradient-r hover:opacity-95 text-white text-xs font-bold py-2.5 px-3 rounded-2xl transition-all-300 flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+              className="pressable hover:opacity-95 text-white text-xs font-bold py-2.5 px-3 rounded-2xl transition-all-300 flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+              style={{ backgroundColor: '#90AD2E' }}
             >
               <i className="fa-solid fa-camera"></i> {t('btnScan')}
             </button>
@@ -338,127 +398,299 @@ export default function HomeScreen({
           </div>
         </section>
 
-        {/* PANGANIFY Core Features Grid (Reference Nearby Vendors Card Style) */}
-        <section className="space-y-3 pt-1">
-          <div className="flex justify-between items-center px-0.5">
-            <h3 className="font-display text-[15px] font-extrabold text-slate-900 dark:text-white tracking-tight">
-              {t('layananUtama')}
+        {/* ========================================================================= */}
+        {/* YOUR IMPACT OVERVIEW (Replacing redundant Layanan Utama Panganify)        */}
+        {/* ========================================================================= */}
+        <section className="space-y-3.5 pt-1">
+          {/* Header + Period Toggle Pill */}
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <h3
+              className="font-display text-[15px] font-extrabold tracking-tight"
+              style={{ color: '#123F1B' }}
+            >
+              Your Impact Overview
             </h3>
-          </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            {/* Nav Card 1: AI Portion Planner */}
             <button
               type="button"
-              onClick={() => handleFeatureClick('planner')}
-              className="pressable flex flex-col overflow-hidden bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/70 rounded-[20px] fresh-shadow group cursor-pointer text-left"
+              onClick={() => {
+                setImpactPeriod((prev) => (prev === 'month' ? 'week' : 'month'));
+                setSelectedTrendIdx(5);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-all shadow-2xs"
+              style={{
+                backgroundColor: '#FFFFFF',
+                color: '#123F1B',
+                border: '1px solid #BDD3A7',
+              }}
+              title="Ganti periode ringkasan"
             >
-              <div className="w-full h-20 bg-gradient-to-br from-[#E8EDD6] to-[#BDD3A7] dark:from-emerald-950/60 dark:to-slate-800 flex items-center justify-center relative">
-                <div className="w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-[#90AD2E] group-hover:scale-110 transition-transform">
-                  <i className="fa-solid fa-calculator text-lg"></i>
-                </div>
-                <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-white/90 dark:bg-slate-900/70 text-[#123F1B] dark:text-emerald-400 flex items-center justify-center text-[10px] shadow-xs">
-                  <i className="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
-                </span>
-              </div>
-              <div className="w-full flex-1 bg-fresh-gradient p-3 text-white">
-                <span className="font-display text-xs font-extrabold leading-tight block">
-                  {t('cardPlannerTitle')}
-                </span>
-                <span className="text-[10px] text-white/85 mt-0.5 block line-clamp-2 leading-snug">
-                  {t('cardPlannerDesc')}
-                </span>
-              </div>
-            </button>
-
-            {/* Nav Card 2: AI HACCP Scanner */}
-            <button
-              type="button"
-              onClick={() => handleFeatureClick('haccp')}
-              className="pressable flex flex-col overflow-hidden bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/70 rounded-[20px] fresh-shadow group cursor-pointer text-left"
-            >
-              <div className="w-full h-20 bg-gradient-to-br from-amber-50 to-orange-100/70 dark:from-amber-950/40 dark:to-slate-800 flex items-center justify-center relative">
-                <div className="w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-amber-500 group-hover:scale-110 transition-transform">
-                  <i className="fa-solid fa-camera-retro text-lg"></i>
-                </div>
-                <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-white/90 dark:bg-slate-900/70 text-[#123F1B] dark:text-emerald-400 flex items-center justify-center text-[10px] shadow-xs">
-                  <i className="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
-                </span>
-              </div>
-              <div className="w-full flex-1 bg-fresh-gradient p-3 text-white">
-                <span className="font-display text-xs font-extrabold leading-tight block">
-                  {t('cardHaccpTitle')}
-                </span>
-                <span className="text-[10px] text-white/85 mt-0.5 block line-clamp-2 leading-snug">
-                  {t('cardHaccpDesc')}
-                </span>
-              </div>
-            </button>
-
-            {/* Nav Card 3: Blockchain Supply */}
-            <button
-              type="button"
-              onClick={() => handleFeatureClick('blockchain')}
-              className="pressable flex flex-col overflow-hidden bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/70 rounded-[20px] fresh-shadow group cursor-pointer text-left"
-            >
-              <div className="w-full h-20 bg-gradient-to-br from-emerald-50 to-green-100/80 dark:from-emerald-950/50 dark:to-slate-800 flex items-center justify-center relative">
-                <div className="w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-[#123F1B] dark:text-emerald-400 group-hover:scale-110 transition-transform">
-                  <i className="fa-solid fa-cubes text-lg"></i>
-                </div>
-                <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-white/90 dark:bg-slate-900/70 text-[#123F1B] dark:text-emerald-400 flex items-center justify-center text-[10px] shadow-xs">
-                  <i className="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
-                </span>
-              </div>
-              <div className="w-full flex-1 bg-fresh-gradient p-3 text-white">
-                <span className="font-display text-xs font-extrabold leading-tight block">
-                  {t('cardLedgerTitle')}
-                </span>
-                <span className="text-[10px] text-white/85 mt-0.5 block line-clamp-2 leading-snug">
-                  {t('cardLedgerDesc')}
-                </span>
-              </div>
-            </button>
-
-            {/* Nav Card 4: Waste to Value */}
-            <button
-              type="button"
-              onClick={() => handleFeatureClick('waste')}
-              className="pressable flex flex-col overflow-hidden bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/70 rounded-[20px] fresh-shadow group cursor-pointer text-left"
-            >
-              <div className="w-full h-20 bg-gradient-to-br from-teal-50 to-emerald-100/70 dark:from-teal-950/50 dark:to-slate-800 flex items-center justify-center relative">
-                <div className="w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-teal-600 dark:text-teal-400 group-hover:scale-110 transition-transform">
-                  <i className="fa-solid fa-recycle text-lg"></i>
-                </div>
-                <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-white/90 dark:bg-slate-900/70 text-[#123F1B] dark:text-emerald-400 flex items-center justify-center text-[10px] shadow-xs">
-                  <i className="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
-                </span>
-              </div>
-              <div className="w-full flex-1 bg-fresh-gradient p-3 text-white">
-                <span className="font-display text-xs font-extrabold leading-tight block">
-                  {t('cardWasteTitle')}
-                </span>
-                <span className="text-[10px] text-white/85 mt-0.5 block line-clamp-2 leading-snug">
-                  {t('cardWasteDesc')}
-                </span>
-              </div>
+              <i className="fa-regular fa-calendar text-[10px]" style={{ color: '#90AD2E' }}></i>
+              <span>{activeImpact.label}</span>
+              <i className="fa-solid fa-chevron-down text-[8px] opacity-65"></i>
             </button>
           </div>
 
-          {/* Nav Card 5: Emergency Food Supply (Centered below) */}
-          <button
-            type="button"
-            onClick={() => handleFeatureClick('emergency')}
-            className="pressable flex items-center gap-3 w-full p-3.5 bg-gradient-to-r from-red-600 to-red-500 dark:from-red-700 dark:to-red-600 text-white border border-red-600/20 rounded-[20px] shadow-md shadow-red-200/60 dark:shadow-none group cursor-pointer"
+          {/* 6-Card Impact Metrics Grid (2x3) */}
+          <div className="grid grid-cols-2 gap-2.5">
+            {[
+              {
+                label: 'Meals Managed',
+                value: activeImpact.meals,
+                sub: 'portions',
+                icon: 'fa-utensils',
+                tinted: false,
+              },
+              {
+                label: 'Food Waste Prevented',
+                value: activeImpact.wastePrevented,
+                sub: '',
+                icon: 'fa-trash-can',
+                tinted: true,
+              },
+              {
+                label: 'Waste Recovered',
+                value: activeImpact.wasteRecovered,
+                sub: '',
+                icon: 'fa-recycle',
+                tinted: true,
+              },
+              {
+                label: 'Safety Checks',
+                value: activeImpact.safetyChecks,
+                sub: 'completed',
+                icon: 'fa-shield-halved',
+                tinted: false,
+              },
+              {
+                label: 'Local Farmers',
+                value: activeImpact.farmers,
+                sub: 'supported',
+                icon: 'fa-wheat-awn',
+                tinted: false,
+              },
+              {
+                label: 'Cost Saved',
+                value: activeImpact.costSaved,
+                sub: '',
+                icon: 'fa-coins',
+                tinted: true,
+              },
+            ].map((metric) => (
+              <div
+                key={metric.label}
+                className="rounded-2xl p-3 flex items-center gap-2.5 fresh-shadow"
+                style={{
+                  backgroundColor: metric.tinted ? '#F4F7EB' : '#FFFFFF',
+                  border: '1px solid #BDD3A7',
+                }}
+              >
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: metric.tinted ? '#E8EDD6' : '#F4F7EB',
+                    color: '#123F1B',
+                  }}
+                >
+                  <i className={`fa-solid ${metric.icon} text-sm`}></i>
+                </div>
+                <div className="min-w-0">
+                  <span
+                    className="text-[10px] font-bold block leading-tight truncate"
+                    style={{ color: 'rgba(18, 63, 27, 0.72)' }}
+                  >
+                    {metric.label}
+                  </span>
+                  <span
+                    className="font-display text-sm font-black block leading-tight mt-0.5 truncate"
+                    style={{ color: '#123F1B' }}
+                  >
+                    {metric.value}
+                  </span>
+                  {metric.sub && (
+                    <span
+                      className="text-[9px] font-semibold block leading-none mt-0.5"
+                      style={{ color: 'rgba(18, 63, 27, 0.58)' }}
+                    >
+                      {metric.sub}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Impact Trends Bar Chart Card */}
+          <div
+            className="rounded-[22px] p-4 bg-white fresh-shadow space-y-3"
+            style={{ border: '1px solid #BDD3A7' }}
           >
-            <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-all-300">
-              <i className="fa-solid fa-truck-ramp-box text-lg"></i>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h4
+                  className="font-display text-sm font-extrabold leading-tight"
+                  style={{ color: '#123F1B' }}
+                >
+                  Impact Trends
+                </h4>
+                <p
+                  className="text-[10px] font-medium mt-0.5"
+                  style={{ color: 'rgba(18, 63, 27, 0.65)' }}
+                >
+                  Total meals managed ({activeImpact.label.toLowerCase()})
+                </p>
+              </div>
+              <span
+                className="text-[10px] font-extrabold px-2.5 py-1 rounded-full"
+                style={{ backgroundColor: '#123F1B', color: '#E8EDD6' }}
+              >
+                {activeTrend.value.toLocaleString()} portions
+              </span>
             </div>
-            <div className="flex-1 text-left">
-              <span className="font-display text-xs font-extrabold leading-tight block">{t('cardEmergencyTitle')}</span>
-              <span className="text-[10px] text-red-100 block">{t('cardEmergencyDesc')}</span>
+
+            {/* Interactive 6-Bar Chart */}
+            <div className="pt-2 flex items-end justify-between gap-2 h-32">
+              {activeImpact.trends.map((bar, idx) => {
+                const isSelected = idx === selectedTrendIdx;
+                const barColors = ['#DDE8CB', '#CBE0AE', '#B6D38E', '#9FC26A', '#90AD2E', '#123F1B'];
+                return (
+                  <button
+                    key={bar.label}
+                    type="button"
+                    onClick={() => setSelectedTrendIdx(idx)}
+                    className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end cursor-pointer group"
+                  >
+                    <div
+                      className="w-full rounded-t-xl transition-all duration-300"
+                      style={{
+                        height: `${bar.height}%`,
+                        backgroundColor: isSelected ? '#123F1B' : barColors[idx % barColors.length],
+                        boxShadow: isSelected ? '0 4px 12px rgba(18, 63, 27, 0.25)' : 'none',
+                      }}
+                    ></div>
+                    <span
+                      className="text-[10px] font-bold"
+                      style={{
+                        color: isSelected ? '#123F1B' : 'rgba(18, 63, 27, 0.55)',
+                      }}
+                    >
+                      {bar.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-            <i className="fa-solid fa-chevron-right group-hover:translate-x-1 transition-all-300"></i>
-          </button>
+          </div>
+
+          {/* SDGs Contribution Strip */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-0.5">
+              <h4
+                className="font-display text-xs font-extrabold"
+                style={{ color: '#123F1B' }}
+              >
+                SDGs Contribution
+              </h4>
+              <span
+                className="text-[10px] font-bold"
+                style={{ color: 'rgba(18, 63, 27, 0.65)' }}
+              >
+                3 Active Goals
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div
+                className="rounded-2xl p-2.5 text-white flex flex-col justify-between gap-1.5 shadow-xs"
+                style={{ backgroundColor: '#D49A1A' }}
+              >
+                <i className="fa-solid fa-bowl-food text-sm"></i>
+                <div>
+                  <span className="text-[10px] font-black block leading-tight">SDG 2</span>
+                  <span className="text-[9px] text-white/90 block leading-tight">Zero Hunger</span>
+                </div>
+              </div>
+              <div
+                className="rounded-2xl p-2.5 text-white flex flex-col justify-between gap-1.5 shadow-xs"
+                style={{ backgroundColor: '#B87E14' }}
+              >
+                <i className="fa-solid fa-infinity text-sm"></i>
+                <div>
+                  <span className="text-[10px] font-black block leading-tight">SDG 12</span>
+                  <span className="text-[9px] text-white/90 block leading-tight">Responsible Food</span>
+                </div>
+              </div>
+              <div
+                className="rounded-2xl p-2.5 text-white flex flex-col justify-between gap-1.5 shadow-xs"
+                style={{ backgroundColor: '#123F1B' }}
+              >
+                <i className="fa-solid fa-earth-asia text-sm" style={{ color: '#BDD3A7' }}></i>
+                <div>
+                  <span className="text-[10px] font-black block leading-tight">SDG 13</span>
+                  <span className="text-[9px] text-white/90 block leading-tight">Climate Action</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Monthly Sustainability Goal Card (Solid Dark Green matching Beranda) */}
+          <div
+            className="rounded-[22px] p-4 text-white fresh-shadow flex items-center gap-3.5 relative overflow-hidden"
+            style={{ backgroundColor: '#123F1B' }}
+          >
+            {/* Circular Progress Ring */}
+            <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
+              <svg className="w-full h-full -rotate-90" viewBox="0 0 64 64">
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="26"
+                  fill="none"
+                  stroke="rgba(189, 211, 167, 0.25)"
+                  strokeWidth="6"
+                />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="26"
+                  fill="none"
+                  stroke="#90AD2E"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeDasharray={`${2 * Math.PI * 26}`}
+                  strokeDashoffset={`${2 * Math.PI * 26 * (1 - activeImpact.goalPercent / 100)}`}
+                />
+              </svg>
+              <span className="absolute font-display text-sm font-black text-white">
+                {activeImpact.goalPercent}%
+              </span>
+            </div>
+
+            {/* Goal Info + Linear Progress Bar */}
+            <div className="flex-1 min-w-0 space-y-1.5">
+              <h4 className="font-display text-sm font-extrabold leading-tight">
+                Monthly Sustainability Goal
+              </h4>
+              <p className="text-[10px] text-white/80 leading-snug">
+                {activeImpact.goalTarget}
+              </p>
+              <p className="text-[10px] font-bold" style={{ color: '#BDD3A7' }}>
+                {activeImpact.goalProgress}
+              </p>
+              <div
+                className="w-full h-2 rounded-full overflow-hidden"
+                style={{ backgroundColor: 'rgba(189, 211, 167, 0.22)' }}
+              >
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${activeImpact.goalPercent}%`,
+                    backgroundColor: '#90AD2E',
+                  }}
+                ></div>
+              </div>
+            </div>
+          </div>
         </section>
       </div>
 

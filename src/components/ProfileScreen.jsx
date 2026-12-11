@@ -155,7 +155,7 @@ export default function ProfileScreen({ onBackToHome, profile, setProfile, darkM
       {/* Professional Account Card with Background Banner */}
       <div className="bg-white dark:bg-slate-850 border border-slate-100 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all-300">
         {/* Banner Gradient */}
-        <div className="h-20 bg-gradient-to-r from-emerald-600 to-teal-700 dark:from-emerald-850 dark:to-teal-900 relative">
+        <div className="h-20 relative" style={{ backgroundColor: '#123F1B' }}>
           <span className="absolute top-3 right-4 bg-white/20 backdrop-blur-md text-[9px] text-white font-extrabold px-2.5 py-0.5 rounded-full border border-white/10 uppercase tracking-widest">
             {profile.dapur}
           </span>
@@ -343,7 +343,7 @@ export default function ProfileScreen({ onBackToHome, profile, setProfile, darkM
       </div>
 
       {/* Dynamic Instant Translator Module */}
-      <div className="bg-gradient-to-br from-emerald-850 to-emerald-950 text-white rounded-3xl p-4 shadow-lg space-y-3.5">
+      <div className="text-white rounded-3xl p-4 shadow-lg space-y-3.5" style={{ backgroundColor: '#123F1B' }}>
         <div className="flex items-center gap-2">
           <i className="fa-solid fa-language text-xl text-emerald-300"></i>
           <div>
