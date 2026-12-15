@@ -45,6 +45,16 @@ const SCAN_CATEGORIES = [
     headerTitle: 'Scan Kemasan Matang',
     image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=600',
   },
+  {
+    id: 'makanan',
+    title: 'Makanan & Kalori',
+    subtitle: 'Hitung estimasi kalori, protein, karbo, lemak & gizi hidangan',
+    badge: 'Foto Langsung • Gizi AI',
+    icon: 'fa-utensils',
+    headerTitle: 'Scan Makanan & Kalori',
+    image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&q=80&w=600',
+    featured: true,
+  },
 ];
 
 const PLASTIC_CODES = [
@@ -347,13 +357,13 @@ export default function HaccpScannerScreen({ onBackToHome }) {
           </div>
         </div>
 
-        {/* 4 Category Cards Grid */}
+        {/* 5 Category Cards Grid */}
         <div className="space-y-2.5">
           <span
             className="text-[11px] font-extrabold uppercase tracking-wider block px-0.5"
             style={{ color: 'rgba(18, 63, 27, 0.65)' }}
           >
-            Pilih Kategori Scan (4 Menu)
+            Pilih Kategori Scan (5 Menu)
           </span>
 
           <div className="grid grid-cols-2 gap-3">
@@ -362,15 +372,19 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                 key={cat.id}
                 type="button"
                 onClick={() => handleSelectCategory(cat.id)}
-                className="pressable flex flex-col overflow-hidden rounded-[22px] fresh-shadow text-left cursor-pointer group"
+                className={`pressable flex overflow-hidden rounded-[22px] fresh-shadow text-left cursor-pointer group ${
+                  cat.featured ? 'col-span-2 flex-row items-stretch' : 'flex-col'
+                }`}
                 style={{
                   backgroundColor: '#FFFFFF',
                   border: `1.5px solid ${PALETTE.mint}`,
                 }}
               >
-                {/* Top Visual Photo Area */}
+                {/* Top / Left Visual Photo Area */}
                 <div
-                  className="w-full h-28 relative overflow-hidden"
+                  className={`relative overflow-hidden shrink-0 ${
+                    cat.featured ? 'w-32 min-h-[120px]' : 'w-full h-28'
+                  }`}
                   style={{ backgroundColor: PALETTE.cream }}
                 >
                   <img
@@ -764,6 +778,19 @@ export default function HaccpScannerScreen({ onBackToHome }) {
         </div>
       )}
 
+      {/* 5. MAKANAN & KALORI: Foto langsung untuk hitung kalori & gizi */}
+      {selectedCategory === 'makanan' && (
+        <div
+          className="rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5"
+          style={{ backgroundColor: PALETTE.cream, border: `1px solid ${PALETTE.mint}` }}
+        >
+          <i className="fa-solid fa-fire text-xs shrink-0" style={{ color: PALETTE.matcha }}></i>
+          <p className="text-[11px] font-semibold" style={{ color: PALETTE.dark }}>
+            Foto makanan Anda, lalu klik <strong>Analisis</strong> untuk menghitung kalori, protein, karbohidrat, lemak & serat.
+          </p>
+        </div>
+      )}
+
       {/* 4. KEMASAN MAKANAN MATANG: Bahan kemasan & kode logo plastik (Opsional) */}
       {selectedCategory === 'kemasan' && (
         <div
@@ -937,25 +964,106 @@ export default function HaccpScannerScreen({ onBackToHome }) {
             {analysisResult.verdictDesc}
           </p>
 
-          {/* Key Info Grid */}
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-2xl p-2.5" style={{ backgroundColor: PALETTE.softCream, border: `1px solid ${PALETTE.cream}` }}>
-              <span className="text-[9px] font-extrabold uppercase block" style={{ color: 'rgba(18, 63, 27, 0.6)' }}>
-                Suhu / Penyimpanan
-              </span>
-              <span className="text-[11px] font-bold mt-0.5 block" style={{ color: PALETTE.dark }}>
-                {analysisResult.temp}
-              </span>
+          {/* NUTRITION & CALORIE BREAKDOWN (Specific to Makanan) */}
+          {selectedCategory === 'makanan' ? (
+            <div className="space-y-2.5">
+              {/* Total Calories Banner */}
+              <div
+                className="rounded-2xl p-3.5 flex items-center justify-between gap-3"
+                style={{ backgroundColor: PALETTE.dark, color: '#FFFFFF' }}
+              >
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: PALETTE.matcha, color: '#FFFFFF' }}
+                  >
+                    <i className="fa-solid fa-fire text-base"></i>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-white/75 block">
+                      Estimasi Kalori
+                    </span>
+                    <span className="font-display text-lg font-black leading-tight block">
+                      {analysisResult.calories || '— Kkal'}
+                    </span>
+                  </div>
+                </div>
+                {analysisResult.servingSize && (
+                  <span
+                    className="text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0"
+                    style={{ backgroundColor: 'rgba(232, 237, 214, 0.18)', color: PALETTE.cream }}
+                  >
+                    {analysisResult.servingSize}
+                  </span>
+                )}
+              </div>
+
+              {/* 4 Macro Tiles: Protein, Karbo, Lemak, Serat */}
+              <div className="grid grid-cols-4 gap-1.5">
+                {[
+                  { label: 'Protein', val: analysisResult.protein || '—', icon: 'fa-dumbbell' },
+                  { label: 'Karbo', val: analysisResult.carbs || '—', icon: 'fa-wheat-awn' },
+                  { label: 'Lemak', val: analysisResult.fat || '—', icon: 'fa-droplet' },
+                  { label: 'Serat', val: analysisResult.fiber || '—', icon: 'fa-leaf' },
+                ].map((m) => (
+                  <div
+                    key={m.label}
+                    className="rounded-2xl p-2 text-center space-y-0.5"
+                    style={{ backgroundColor: PALETTE.softCream, border: `1px solid ${PALETTE.cream}` }}
+                  >
+                    <i className={`fa-solid ${m.icon} text-[10px]`} style={{ color: PALETTE.matcha }}></i>
+                    <span className="font-display text-xs font-black block" style={{ color: PALETTE.dark }}>
+                      {m.val}
+                    </span>
+                    <span className="text-[9px] font-bold block" style={{ color: 'rgba(18, 63, 27, 0.65)' }}>
+                      {m.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Sugar + Detected Components */}
+              {(analysisResult.sugar || analysisResult.detectedItems) && (
+                <div
+                  className="rounded-2xl p-2.5 space-y-1 text-[11px]"
+                  style={{ backgroundColor: PALETTE.softCream, border: `1px solid ${PALETTE.cream}` }}
+                >
+                  {analysisResult.detectedItems && (
+                    <p style={{ color: 'rgba(18, 63, 27, 0.85)' }}>
+                      <strong style={{ color: PALETTE.dark }}>Komponen Terdeteksi: </strong>
+                      {analysisResult.detectedItems}
+                    </p>
+                  )}
+                  {analysisResult.sugar && (
+                    <p style={{ color: 'rgba(18, 63, 27, 0.85)' }}>
+                      <strong style={{ color: PALETTE.dark }}>Estimasi Gula: </strong>
+                      {analysisResult.sugar}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
-            <div className="rounded-2xl p-2.5" style={{ backgroundColor: PALETTE.softCream, border: `1px solid ${PALETTE.cream}` }}>
-              <span className="text-[9px] font-extrabold uppercase block" style={{ color: 'rgba(18, 63, 27, 0.6)' }}>
-                Material / Batas Aman
-              </span>
-              <span className="text-[11px] font-bold mt-0.5 block" style={{ color: PALETTE.dark }}>
-                {analysisResult.packaging}
-              </span>
+          ) : (
+            /* Key Info Grid (For Bahan, Penyimpanan, Dapur, Kemasan) */
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-2xl p-2.5" style={{ backgroundColor: PALETTE.softCream, border: `1px solid ${PALETTE.cream}` }}>
+                <span className="text-[9px] font-extrabold uppercase block" style={{ color: 'rgba(18, 63, 27, 0.6)' }}>
+                  Suhu / Penyimpanan
+                </span>
+                <span className="text-[11px] font-bold mt-0.5 block" style={{ color: PALETTE.dark }}>
+                  {analysisResult.temp}
+                </span>
+              </div>
+              <div className="rounded-2xl p-2.5" style={{ backgroundColor: PALETTE.softCream, border: `1px solid ${PALETTE.cream}` }}>
+                <span className="text-[9px] font-extrabold uppercase block" style={{ color: 'rgba(18, 63, 27, 0.6)' }}>
+                  Material / Batas Aman
+                </span>
+                <span className="text-[11px] font-bold mt-0.5 block" style={{ color: PALETTE.dark }}>
+                  {analysisResult.packaging}
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* 3 Hazard Risks (Specific to Bahan) */}
           {selectedCategory === 'bahan' &&

@@ -22,6 +22,11 @@ const CATEGORY_RULES = {
     mismatchHint: 'foto ini bukan wadah/kemasan makanan.',
     rejectMsg: 'Foto ini bukan kemasan makanan.',
   },
+  makanan: {
+    label: 'foto makanan matang, hidangan di piring/mangkuk, bekal, camilan, buah siap santap, atau minuman yang dapat dihitung nilai kalorinya',
+    mismatchHint: 'foto ini bukan makanan atau minuman yang bisa dihitung kalorinya.',
+    rejectMsg: 'Foto ini bukan makanan.',
+  },
 };
 
 const buildPrompt = (tab, { ingredientInput = '', storageTemp = '', packagingMaterial = '', plasticCode = '', isBranded = false } = {}) => {
@@ -41,6 +46,7 @@ const buildPrompt = (tab, { ingredientInput = '', storageTemp = '', packagingMat
     bahan: `Identifikasi kesegaran dan titik kritis bahaya (CCP) bahan pangan berdasarkan foto serta keterangan wajib pengguna (kondisi, tekstur, bau, lokasi simpan terakhir): "${ingredientInput}". Berikan skor 0-100, verdict, kategori, saran penyimpanan, batas waktu simpan, dan 3 jenis cemaran (fisik, kimia, mikrobiologi).${isBranded ? ' Bahan berlabel merek pabrikan (BPOM/HALAL) - nilai risiko lebih rendah.' : ''}`,
     penyimpanan: `Audit kebersihan, penataan (FIFO/pemisahan bahan mentah & matang), sirkulasi, dan kelayakan tempat penyimpanan pangan. ${tempContext} Berikan skor 0-100, verdict, kategori penyimpanan, suhu terukur/estimasi, batas kelayakan/status penataan, dan rekomendasi perbaikan.`,
     kemasan: `Uji keamanan bahan kemasan makanan matang (styrofoam, plastik, kertas, dll) terhadap makanan panas, minyak, dan risiko migrasi kimia. ${packagingContext || 'Identifikasi jenis bahan kemasan secara visual dari foto.'} Berikan skor 0-100, verdict, kategori keamanan kemasan, batas suhu aman, jenis kemasan/kode plastik, dan rekomendasi.`,
+    makanan: 'Analisis gizi dan estimasi kalori makanan pada foto. Identifikasi nama hidangan, komponen makanan yang terlihat, perkiraan porsi (gram/piring), total kalori (Kkal), protein (g), karbohidrat (g), lemak (g), serat (g), gula (g), skor keseimbangan gizi 0-100, verdict, dan saran nutrisi praktis.',
   }[tab] || 'Analisis foto untuk audit keamanan pangan HACCP.';
 
   return `Anda adalah ahli audit HACCP (Hazard Analysis Critical Control Point) yang berpengalaman.
@@ -69,6 +75,14 @@ KEMBALIKAN HANYA SEBUAH OBJEK JSON (tanpa markdown, tanpa komentar) dengan struk
   "cemaranFisik": "deskripsi bahaya benda asing, khusus tab bahan (jika valid)",
   "cemaranKimia": "deskripsi bahaya zat toksik, khusus tab bahan (jika valid)",
   "cemaranMikrobiologi": "deskripsi bahaya bakteri/patogen, khusus tab bahan (jika valid)",
+  "calories": "estimasi total kalori contoh: '520 Kkal', khusus tab makanan (jika valid)",
+  "servingSize": "estimasi porsi contoh: '1 Piring (~350g)', khusus tab makanan (jika valid)",
+  "protein": "estimasi protein contoh: '28g', khusus tab makanan (jika valid)",
+  "carbs": "estimasi karbohidrat contoh: '58g', khusus tab makanan (jika valid)",
+  "fat": "estimasi lemak contoh: '16g', khusus tab makanan (jika valid)",
+  "fiber": "estimasi serat contoh: '7g', khusus tab makanan (jika valid)",
+  "sugar": "estimasi gula contoh: '6g', khusus tab makanan (jika valid)",
+  "detectedItems": "daftar komponen makanan yang terlihat dipisahkan koma, khusus tab makanan (jika valid)",
   "adviceTitle": "judul rekomendasi (jika valid)",
   "adviceText": "rekomendasi tindakan praktis (jika valid)"
 }`;
@@ -187,6 +201,7 @@ export async function handleHaccp(req, res) {
           isBahanTab ? 'Audit Bahan Pangan' :
           tab === 'penyimpanan' ? 'Audit Penyimpanan Pangan' :
           tab === 'dapur' ? 'Audit Area Dapur' :
+          tab === 'makanan' ? 'Analisis Kalori & Gizi Makanan' :
           'Audit Kemasan Makanan Matang'
         ),
         boxType,
@@ -209,6 +224,14 @@ export async function handleHaccp(req, res) {
         cemaranFisik: parsed.cemaranFisik || '',
         cemaranKimia: parsed.cemaranKimia || '',
         cemaranMikrobiologi: parsed.cemaranMikrobiologi || '',
+        calories: parsed.calories || '',
+        servingSize: parsed.servingSize || '',
+        protein: parsed.protein || '',
+        carbs: parsed.carbs || '',
+        fat: parsed.fat || '',
+        fiber: parsed.fiber || '',
+        sugar: parsed.sugar || '',
+        detectedItems: parsed.detectedItems || '',
         brandedAdvice: isBranded ? '⚠️ BAHAN BERMERK: Periksa keutuhan segel kemasan pabrik dan masa kedaluwarsa pada label.' : '',
         isBahan: isBahanTab
       }
