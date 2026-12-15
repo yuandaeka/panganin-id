@@ -122,6 +122,12 @@ export default function HaccpScannerScreen({ onBackToHome }) {
   const [rejectionMessage, setRejectionMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
+  // Editable detected food items for 'makanan' follow-up accuracy adjustment
+  const [editableFoodItems, setEditableFoodItems] = useState([]);
+  const [newFoodName, setNewFoodName] = useState('');
+  const [newFoodGrams, setNewFoodGrams] = useState('50');
+  const [isRecalculating, setIsRecalculating] = useState(false);
+
   // Refs
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -157,6 +163,9 @@ export default function HaccpScannerScreen({ onBackToHome }) {
     setAnalysisResult(null);
     setRejectionMessage('');
     setErrorMessage('');
+    setEditableFoodItems([]);
+    setNewFoodName('');
+    setNewFoodGrams('50');
   };
 
   const handleSelectCategory = (categoryId) => {
@@ -259,6 +268,33 @@ export default function HaccpScannerScreen({ onBackToHome }) {
     return true;
   })();
 
+  const syncFoodItemsFromAnalysis = (analysis) => {
+    if (Array.isArray(analysis.foodItems) && analysis.foodItems.length > 0) {
+      setEditableFoodItems(
+        analysis.foodItems.map((item, i) => ({
+          id: `${Date.now()}-${i}`,
+          name: item.name,
+          grams: Number(item.grams) || 50,
+          calories: Number(item.calories) || 0,
+        }))
+      );
+    } else if (analysis.detectedItems) {
+      const fallback = analysis.detectedItems
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((name, i) => ({
+          id: `${Date.now()}-${i}`,
+          name,
+          grams: 100,
+          calories: 0,
+        }));
+      setEditableFoodItems(fallback);
+    } else {
+      setEditableFoodItems([]);
+    }
+  };
+
   const handleAnalyze = async () => {
     if (!isReadyToAnalyze) return;
     setIsAnalyzing(true);
@@ -290,6 +326,9 @@ export default function HaccpScannerScreen({ onBackToHome }) {
         setRejectionMessage(data.reason || 'Foto tidak sesuai dengan kategori yang dipilih.');
       } else if (data.ok && data.analysis) {
         setAnalysisResult(data.analysis);
+        if (selectedCategory === 'makanan') {
+          syncFoodItemsFromAnalysis(data.analysis);
+        }
         setTimeout(() => {
           resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 120);
@@ -300,6 +339,87 @@ export default function HaccpScannerScreen({ onBackToHome }) {
       setErrorMessage(err.message || 'Terjadi kesalahan saat menganalisis foto.');
     } finally {
       setIsAnalyzing(false);
+    }
+  };
+
+  const handleUpdateFoodItem = (id, field, value) => {
+    setEditableFoodItems((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              [field]: field === 'grams' ? Math.max(0, Number(value) || 0) : value,
+            }
+          : item
+      )
+    );
+  };
+
+  const handleStepFoodGrams = (id, delta) => {
+    setEditableFoodItems((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? { ...item, grams: Math.max(5, (Number(item.grams) || 0) + delta) }
+          : item
+      )
+    );
+  };
+
+  const handleRemoveFoodItem = (id) => {
+    setEditableFoodItems((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleAddFoodItem = () => {
+    const cleanName = newFoodName.trim();
+    const cleanGrams = Math.max(1, Math.round(Number(newFoodGrams) || 50));
+    if (!cleanName) return;
+    setEditableFoodItems((prev) => [
+      ...prev,
+      { id: `${Date.now()}-${Math.random()}`, name: cleanName, grams: cleanGrams, calories: 0 },
+    ]);
+    setNewFoodName('');
+    setNewFoodGrams('50');
+  };
+
+  const handleRecalculateNutrition = async () => {
+    const validItems = editableFoodItems
+      .filter((item) => item.name.trim() && Number(item.grams) > 0)
+      .map((item) => ({ name: item.name.trim(), grams: Math.round(Number(item.grams)) }));
+
+    if (!imageDataUrl || validItems.length === 0 || isRecalculating) return;
+
+    setIsRecalculating(true);
+    setErrorMessage('');
+
+    try {
+      const res = await fetch('/api/haccp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageDataUrl,
+          tab: 'makanan',
+          adjustedFoodItems: validItems,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Gagal menghitung ulang kalori.');
+      }
+
+      if (data.ok && data.analysis) {
+        setAnalysisResult(data.analysis);
+        syncFoodItemsFromAnalysis(data.analysis);
+        setTimeout(() => {
+          resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+      } else {
+        throw new Error('Respon hitung ulang tidak valid.');
+      }
+    } catch (err) {
+      setErrorMessage(err.message || 'Terjadi kesalahan saat menghitung ulang.');
+    } finally {
+      setIsRecalculating(false);
     }
   };
 
@@ -1022,26 +1142,176 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                 ))}
               </div>
 
-              {/* Sugar + Detected Components */}
-              {(analysisResult.sugar || analysisResult.detectedItems) && (
+              {/* Sugar badge if present */}
+              {analysisResult.sugar && (
                 <div
-                  className="rounded-2xl p-2.5 space-y-1 text-[11px]"
+                  className="rounded-2xl px-3 py-2 flex items-center justify-between text-[11px]"
                   style={{ backgroundColor: PALETTE.softCream, border: `1px solid ${PALETTE.cream}` }}
                 >
-                  {analysisResult.detectedItems && (
-                    <p style={{ color: 'rgba(18, 63, 27, 0.85)' }}>
-                      <strong style={{ color: PALETTE.dark }}>Komponen Terdeteksi: </strong>
-                      {analysisResult.detectedItems}
-                    </p>
-                  )}
-                  {analysisResult.sugar && (
-                    <p style={{ color: 'rgba(18, 63, 27, 0.85)' }}>
-                      <strong style={{ color: PALETTE.dark }}>Estimasi Gula: </strong>
-                      {analysisResult.sugar}
-                    </p>
-                  )}
+                  <span className="font-bold" style={{ color: 'rgba(18, 63, 27, 0.75)' }}>
+                    Estimasi Gula Total
+                  </span>
+                  <span className="font-extrabold" style={{ color: PALETTE.dark }}>
+                    {analysisResult.sugar}
+                  </span>
                 </div>
               )}
+
+              {/* INTERACTIVE FOLLOW-UP FORM: Detected Food Items + Adjust Grams + Add Item + Recalculate */}
+              <div
+                className="rounded-2xl p-3 space-y-2.5"
+                style={{ backgroundColor: PALETTE.softCream, border: `1.5px solid ${PALETTE.mint}` }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="font-display text-xs font-extrabold flex items-center gap-1.5" style={{ color: PALETTE.dark }}>
+                      <i className="fa-solid fa-sliders" style={{ color: PALETTE.matcha }}></i>
+                      Makanan Terdeteksi (Sesuaikan Gram)
+                    </h4>
+                    <p className="text-[10px] font-medium mt-0.5" style={{ color: 'rgba(18, 63, 27, 0.68)' }}>
+                      Ubah berat gram atau tambah item jika belum sesuai agar lebih akurat.
+                    </p>
+                  </div>
+                  <span
+                    className="text-[9px] font-extrabold px-2 py-0.5 rounded-full shrink-0"
+                    style={{ backgroundColor: PALETTE.cream, color: PALETTE.dark }}
+                  >
+                    {editableFoodItems.length} Item
+                  </span>
+                </div>
+
+                {/* Editable List of Detected Foods */}
+                <div className="space-y-2">
+                  {editableFoodItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl p-2 bg-white flex items-center gap-1.5 shadow-2xs"
+                      style={{ border: `1px solid ${PALETTE.cream}` }}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <input
+                          type="text"
+                          value={item.name}
+                          onChange={(e) => handleUpdateFoodItem(item.id, 'name', e.target.value)}
+                          className="w-full text-xs font-bold bg-transparent focus:outline-none truncate"
+                          style={{ color: PALETTE.dark }}
+                          placeholder="Nama makanan"
+                        />
+                        {item.calories > 0 && (
+                          <span className="text-[9px] font-bold block" style={{ color: PALETTE.matcha }}>
+                            ± {item.calories} Kkal
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Stepper - / Gram Input / + */}
+                      <div
+                        className="flex items-center rounded-lg p-0.5 shrink-0"
+                        style={{ backgroundColor: PALETTE.softCream, border: `1px solid ${PALETTE.mint}` }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleStepFoodGrams(item.id, -10)}
+                          className="w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-black cursor-pointer"
+                          style={{ color: PALETTE.dark }}
+                          title="-10 gram"
+                        >
+                          −
+                        </button>
+                        <input
+                          type="number"
+                          min="1"
+                          value={item.grams}
+                          onChange={(e) => handleUpdateFoodItem(item.id, 'grams', e.target.value)}
+                          className="w-11 text-center text-xs font-extrabold bg-transparent focus:outline-none"
+                          style={{ color: PALETTE.dark }}
+                        />
+                        <span className="text-[10px] font-bold pr-1" style={{ color: 'rgba(18, 63, 27, 0.6)' }}>
+                          g
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleStepFoodGrams(item.id, 10)}
+                          className="w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-black cursor-pointer"
+                          style={{ color: PALETTE.dark }}
+                          title="+10 gram"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      {/* Delete Item Button */}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveFoodItem(item.id)}
+                        className="w-6 h-6 rounded-lg flex items-center justify-center text-[10px] cursor-pointer shrink-0 hover:bg-red-50 text-red-500"
+                        title="Hapus item"
+                      >
+                        <i className="fa-solid fa-xmark"></i>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Quick Add Missing Food Item Row */}
+                <div className="flex items-center gap-1.5 pt-1">
+                  <input
+                    type="text"
+                    value={newFoodName}
+                    onChange={(e) => setNewFoodName(e.target.value)}
+                    placeholder="+ Tambah makanan (misal: Kentang)"
+                    className="flex-1 min-w-0 rounded-xl px-2.5 py-2 text-[11px] font-semibold bg-white focus:outline-none"
+                    style={{ color: PALETTE.dark, border: `1px solid ${PALETTE.mint}` }}
+                  />
+                  <div
+                    className="flex items-center rounded-xl px-2 py-2 bg-white shrink-0"
+                    style={{ border: `1px solid ${PALETTE.mint}` }}
+                  >
+                    <input
+                      type="number"
+                      min="1"
+                      value={newFoodGrams}
+                      onChange={(e) => setNewFoodGrams(e.target.value)}
+                      className="w-10 text-center text-[11px] font-bold bg-transparent focus:outline-none"
+                      style={{ color: PALETTE.dark }}
+                    />
+                    <span className="text-[10px] font-bold" style={{ color: 'rgba(18, 63, 27, 0.6)' }}>
+                      g
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddFoodItem}
+                    disabled={!newFoodName.trim()}
+                    className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold shrink-0 cursor-pointer disabled:opacity-45"
+                    style={{ backgroundColor: PALETTE.matcha }}
+                    title="Tambah ke daftar"
+                  >
+                    <i className="fa-solid fa-plus"></i>
+                  </button>
+                </div>
+
+                {/* Recalculate with Adjusted Grams Button */}
+                <button
+                  type="button"
+                  disabled={editableFoodItems.length === 0 || isRecalculating}
+                  onClick={handleRecalculateNutrition}
+                  className="pressable w-full py-2.5 px-3 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
+                  style={{ backgroundColor: PALETTE.dark }}
+                >
+                  {isRecalculating ? (
+                    <>
+                      <i className="fa-solid fa-spinner fa-spin"></i>
+                      <span>Menghitung Ulang Kalori...</span>
+                    </>
+                  ) : (
+                    <>
+                      <i className="fa-solid fa-arrows-rotate" style={{ color: PALETTE.mint }}></i>
+                      <span>Hitung Ulang Kalori Lebih Akurat</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           ) : (
             /* Key Info Grid (For Bahan, Penyimpanan, Dapur, Kemasan) */

@@ -29,7 +29,7 @@ const CATEGORY_RULES = {
   },
 };
 
-const buildPrompt = (tab, { ingredientInput = '', storageTemp = '', packagingMaterial = '', plasticCode = '', isBranded = false } = {}) => {
+const buildPrompt = (tab, { ingredientInput = '', storageTemp = '', packagingMaterial = '', plasticCode = '', adjustedFoodItems = null, isBranded = false } = {}) => {
   const rule = CATEGORY_RULES[tab] || CATEGORY_RULES.dapur;
 
   const tempContext = storageTemp
@@ -41,12 +41,18 @@ const buildPrompt = (tab, { ingredientInput = '', storageTemp = '', packagingMat
     plasticCode ? `Kode logo plastik yang diinput pengguna: "${plasticCode}".` : '',
   ].filter(Boolean).join(' ');
 
+  const adjustedFoodContext = Array.isArray(adjustedFoodItems) && adjustedFoodItems.length > 0
+    ? `PENGGUNA SUDAH MENYESUAIKAN RINCIAN MAKANAN & BERAT GRAM SECARA MANUAL:\n${adjustedFoodItems
+        .map((item) => `- ${item.name}: ${item.grams} gram`)
+        .join('\n')}\nWAJIB gunakan daftar item dan berat gram persis di atas untuk menghitung ulang total kalori, protein, karbohidrat, lemak, serat, gula, dan mengembalikan array "foodItems" sesuai daftar yang disesuaikan pengguna dengan kalori per item yang akurat.`
+    : 'Deteksi setiap komponen makanan yang terlihat di foto beserta perkiraan berat masing-masing dalam gram (contoh: Nasi Putih 150g, Kentang 80g, Ayam Goreng 90g) dan masukkan ke array "foodItems".';
+
   const analysisInstruction = {
     dapur: 'Audit kebersihan, tata letak, dan sanitasi dapur sesuai HACCP. Berikan skor 0-100, verdict, kategori, suhu lingkungan, material utama, dan rekomendasi perbaikan.',
     bahan: `Identifikasi kesegaran dan titik kritis bahaya (CCP) bahan pangan berdasarkan foto serta keterangan wajib pengguna (kondisi, tekstur, bau, lokasi simpan terakhir): "${ingredientInput}". Berikan skor 0-100, verdict, kategori, saran penyimpanan, batas waktu simpan, dan 3 jenis cemaran (fisik, kimia, mikrobiologi).${isBranded ? ' Bahan berlabel merek pabrikan (BPOM/HALAL) - nilai risiko lebih rendah.' : ''}`,
     penyimpanan: `Audit kebersihan, penataan (FIFO/pemisahan bahan mentah & matang), sirkulasi, dan kelayakan tempat penyimpanan pangan. ${tempContext} Berikan skor 0-100, verdict, kategori penyimpanan, suhu terukur/estimasi, batas kelayakan/status penataan, dan rekomendasi perbaikan.`,
     kemasan: `Uji keamanan bahan kemasan makanan matang (styrofoam, plastik, kertas, dll) terhadap makanan panas, minyak, dan risiko migrasi kimia. ${packagingContext || 'Identifikasi jenis bahan kemasan secara visual dari foto.'} Berikan skor 0-100, verdict, kategori keamanan kemasan, batas suhu aman, jenis kemasan/kode plastik, dan rekomendasi.`,
-    makanan: 'Analisis gizi dan estimasi kalori makanan pada foto. Identifikasi nama hidangan, komponen makanan yang terlihat, perkiraan porsi (gram/piring), total kalori (Kkal), protein (g), karbohidrat (g), lemak (g), serat (g), gula (g), skor keseimbangan gizi 0-100, verdict, dan saran nutrisi praktis.',
+    makanan: `Analisis gizi dan estimasi kalori makanan pada foto. ${adjustedFoodContext} Hitung total kalori (Kkal), estimasi porsi total (gram/piring), protein (g), karbohidrat (g), lemak (g), serat (g), gula (g), skor keseimbangan gizi 0-100, verdict, dan saran nutrisi praktis.`,
   }[tab] || 'Analisis foto untuk audit keamanan pangan HACCP.';
 
   return `Anda adalah ahli audit HACCP (Hazard Analysis Critical Control Point) yang berpengalaman.
@@ -83,6 +89,9 @@ KEMBALIKAN HANYA SEBUAH OBJEK JSON (tanpa markdown, tanpa komentar) dengan struk
   "fiber": "estimasi serat contoh: '7g', khusus tab makanan (jika valid)",
   "sugar": "estimasi gula contoh: '6g', khusus tab makanan (jika valid)",
   "detectedItems": "daftar komponen makanan yang terlihat dipisahkan koma, khusus tab makanan (jika valid)",
+  "foodItems": [
+    { "name": "Nasi Putih", "grams": 150, "calories": 195 }
+  ],
   "adviceTitle": "judul rekomendasi (jika valid)",
   "adviceText": "rekomendasi tindakan praktis (jika valid)"
 }`;
@@ -109,6 +118,7 @@ export async function handleHaccp(req, res) {
     storageTemp = '',
     packagingMaterial = '',
     plasticCode = '',
+    adjustedFoodItems = null,
     isBranded = false,
   } = body;
   if (!imageDataUrl) {
@@ -144,7 +154,7 @@ export async function handleHaccp(req, res) {
     return;
   }
 
-  const prompt = buildPrompt(tab, { ingredientInput, storageTemp, packagingMaterial, plasticCode, isBranded });
+  const prompt = buildPrompt(tab, { ingredientInput, storageTemp, packagingMaterial, plasticCode, adjustedFoodItems, isBranded });
 
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
@@ -232,6 +242,15 @@ export async function handleHaccp(req, res) {
         fiber: parsed.fiber || '',
         sugar: parsed.sugar || '',
         detectedItems: parsed.detectedItems || '',
+        foodItems: Array.isArray(parsed.foodItems)
+          ? parsed.foodItems
+              .filter((item) => item && item.name)
+              .map((item) => ({
+                name: String(item.name).trim(),
+                grams: Math.max(1, Math.round(Number(item.grams) || 50)),
+                calories: Math.max(0, Math.round(Number(item.calories) || 0)),
+              }))
+          : [],
         brandedAdvice: isBranded ? '⚠️ BAHAN BERMERK: Periksa keutuhan segel kemasan pabrik dan masa kedaluwarsa pada label.' : '',
         isBahan: isBahanTab
       }
