@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useLanguage } from '../context/LanguageContext';
 
 const PALETTE = {
   dark: '#123F1B',
@@ -278,6 +279,8 @@ function createSupplierPin(supplier, isSelected) {
 }
 
 export default function LedgerBcScreen({ onBackToHome }) {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [viewMode, setViewMode] = useState('map'); // 'map' | 'bahan'
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSupplierId, setActiveSupplierId] = useState(SUPPLIERS[0].id);
@@ -556,7 +559,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
               style={{ backgroundColor: PALETTE.dark, color: '#FFFFFF' }}
             >
               <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ backgroundColor: PALETTE.matcha }}></span>
-              Buka Sekarang
+              {isEn ? 'Open Now' : 'Buka Sekarang'}
             </span>
             <div
               className="rounded-3xl p-3.5 flex items-center gap-3 shadow-sm"
@@ -570,7 +573,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-extrabold leading-snug">
-                  Buka hari ini • {detailSupplier.hours}
+                  {isEn ? 'Open today' : 'Buka hari ini'} • {detailSupplier.hours}
                 </p>
                 <p className="text-[10px] font-semibold opacity-85 truncate mt-0.5">
                   {detailSupplier.hoursSub}
@@ -599,7 +602,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
               style={{ backgroundColor: PALETTE.cream, color: PALETTE.dark }}
             >
               <i className="fa-solid fa-diamond-turn-right" style={{ color: PALETTE.dark }}></i>
-              <span>Rute Maps</span>
+              <span>{isEn ? 'Directions' : 'Rute Maps'}</span>
             </a>
 
             <a
@@ -608,7 +611,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
               style={{ backgroundColor: PALETTE.cream, color: PALETTE.dark }}
             >
               <i className="fa-solid fa-phone" style={{ color: PALETTE.dark }}></i>
-              <span>Hubungi Mitra</span>
+              <span>{isEn ? 'Contact Partner' : 'Hubungi Mitra'}</span>
             </a>
 
             <button
@@ -618,7 +621,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
               style={{ backgroundColor: PALETTE.cream, color: PALETTE.dark }}
             >
               <i className="fa-regular fa-copy" style={{ color: PALETTE.dark }}></i>
-              <span>Salin Alamat</span>
+              <span>{isEn ? 'Copy Address' : 'Salin Alamat'}</span>
             </button>
           </div>
 
@@ -629,13 +632,13 @@ export default function LedgerBcScreen({ onBackToHome }) {
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-sm font-extrabold" style={{ color: PALETTE.dark }}>
-                Bahan Baku Tersedia
+                {isEn ? 'Available Raw Materials' : 'Bahan Baku Tersedia'}
               </h3>
               <span
                 className="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
                 style={{ backgroundColor: PALETTE.cream, color: PALETTE.dark }}
               >
-                Harga Petani
+                {isEn ? 'Farmer Price' : 'Harga Petani'}
               </span>
             </div>
 
@@ -672,7 +675,9 @@ export default function LedgerBcScreen({ onBackToHome }) {
             className="pressable w-full py-2.5 pl-6 pr-2.5 rounded-full flex items-center justify-between shadow-lg cursor-pointer"
             style={{ backgroundColor: PALETTE.dark, color: '#FFFFFF' }}
           >
-            <span className="font-display text-sm font-extrabold">Pesan Bahan Sekarang</span>
+            <span className="font-display text-sm font-extrabold">
+              {isEn ? 'Order Ingredients Now' : 'Pesan Bahan Sekarang'}
+            </span>
             <span
               className="w-10 h-10 rounded-full flex items-center justify-center"
               style={{ backgroundColor: PALETTE.matcha, color: PALETTE.dark }}
@@ -739,7 +744,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
                 style={{ backgroundColor: PALETTE.dark, color: '#FFFFFF', border: `1px solid ${PALETTE.matcha}` }}
               >
                 <i className="fa-solid fa-store text-[11px]" style={{ color: PALETTE.matcha }}></i>
-                <span>Peta Mitra</span>
+                <span>{isEn ? 'Partner Map' : 'Peta Mitra'}</span>
               </button>
               <button
                 type="button"
@@ -748,7 +753,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
                 style={{ color: 'rgba(232, 237, 214, 0.85)' }}
               >
                 <i className="fa-solid fa-carrot text-[11px]"></i>
-                <span>Bahan Baku</span>
+                <span>{isEn ? 'Raw Materials' : 'Bahan Baku'}</span>
               </button>
             </div>
           </div>
@@ -760,7 +765,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari bahan baku, petani terdekat..."
+              placeholder={isEn ? 'Search ingredients, nearby farmers...' : 'Cari bahan baku, petani terdekat...'}
               className="flex-1 bg-transparent text-xs font-semibold focus:outline-none min-w-0"
               style={{ color: PALETTE.dark }}
             />
@@ -915,7 +920,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
             style={{ color: 'rgba(18, 63, 27, 0.7)' }}
           >
             <i className="fa-solid fa-store text-[11px]"></i>
-            <span>Peta Mitra</span>
+            <span>{isEn ? 'Partner Map' : 'Peta Mitra'}</span>
           </button>
           <button
             type="button"
@@ -924,7 +929,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
             style={{ backgroundColor: PALETTE.dark, color: '#FFFFFF' }}
           >
             <i className="fa-solid fa-carrot text-[11px]" style={{ color: PALETTE.matcha }}></i>
-            <span>Bahan Baku</span>
+            <span>{isEn ? 'Raw Materials' : 'Bahan Baku'}</span>
           </button>
         </div>
       </div>
@@ -939,7 +944,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Cari beras, ayam, sayur, petani..."
+          placeholder={isEn ? 'Search rice, chicken, vegetables, farmers...' : 'Cari beras, ayam, sayur, petani...'}
           className="flex-1 bg-transparent text-xs font-semibold focus:outline-none min-w-0"
           style={{ color: PALETTE.dark }}
         />

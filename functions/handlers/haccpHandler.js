@@ -31,7 +31,11 @@ const CATEGORY_RULES = {
   },
 };
 
-const buildPrompt = (tab, { ingredientInput = '', storageTemp = '', packagingMaterial = '', plasticCode = '', adjustedFoodItems = null, isBranded = false } = {}) => {
+const buildPrompt = (tab, { ingredientInput = '', storageTemp = '', packagingMaterial = '', plasticCode = '', adjustedFoodItems = null, isBranded = false, language = 'id' } = {}) => {
+  const isEn = language === 'en';
+  const langRule = isEn
+    ? 'IMPORTANT: Write ALL JSON text values (rejection, title, verdictTitle, verdictDesc, category, temp, packaging, cemaranFisik, cemaranKimia, cemaranMikrobiologi, detectedItems, adviceTitle, adviceText) in clear, concise ENGLISH.'
+    : 'PENTING: Tulis SEMUA teks nilai JSON dalam Bahasa Indonesia yang jelas dan ringkas.';
   const rule = CATEGORY_RULES[tab] || CATEGORY_RULES.dapur;
 
   const tempContext = storageTemp
@@ -58,6 +62,7 @@ const buildPrompt = (tab, { ingredientInput = '', storageTemp = '', packagingMat
   }[tab] || 'Analisis foto untuk audit keamanan pangan HACCP.';
 
   return `Anda adalah ahli audit HACCP (Hazard Analysis Critical Control Point) yang berpengalaman.
+${langRule}
 
 TUGAS: Analisis foto berikut.
 
@@ -299,6 +304,7 @@ export async function handleHaccp(req, res) {
     plasticCode = '',
     adjustedFoodItems = null,
     isBranded = false,
+    language = 'id',
   } = body;
   if (!imageDataUrl) {
     res.status(400).json({ error: 'imageDataUrl is required' });
@@ -321,6 +327,7 @@ export async function handleHaccp(req, res) {
     plasticCode,
     adjustedFoodItems,
     isBranded,
+    language,
   });
 
   try {

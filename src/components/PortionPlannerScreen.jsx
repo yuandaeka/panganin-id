@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 
 const PALETTE = {
   dark: '#123F1B',
@@ -56,6 +57,8 @@ const DISH_CATALOG = [
 ];
 
 export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers }) {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [dish, setDish] = useState('capcay');
   const [customDishText, setCustomDishText] = useState('Nasi Rendang Sapi & Melon');
   const [portionCount, setPortionCount] = useState(500);
@@ -211,7 +214,7 @@ export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers })
               border: `1.5px solid ${PALETTE.matcha}`,
             }}
           >
-            {portionCount.toLocaleString()} Porsi
+            {portionCount.toLocaleString()} {isEn ? 'Portions' : 'Porsi'}
           </button>
         </div>
 
@@ -422,7 +425,7 @@ export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers })
             id="planner-custom-dish"
             value={customDishText}
             onChange={(e) => setCustomDishText(e.target.value)}
-            placeholder="Ketik nama menu (misal: Nasi Rendang & Melon)..."
+            placeholder={isEn ? 'Type menu name (e.g. Beef Rendang & Melon)...' : 'Ketik nama menu (misal: Nasi Rendang & Melon)...'}
             className="w-full rounded-2xl px-4 py-3 text-xs font-bold focus:outline-none"
             style={{
               backgroundColor: '#FFFFFF',
@@ -442,7 +445,7 @@ export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers })
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold" style={{ color: PALETTE.dark }}>
-              Jumlah Porsi
+              {isEn ? 'Portion Count' : 'Jumlah Porsi'}
             </span>
             <span
               id="portion-value-display"
@@ -452,7 +455,7 @@ export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers })
                 color: PALETTE.dark,
               }}
             >
-              {portionCount.toLocaleString()} Porsi
+              {portionCount.toLocaleString()} {isEn ? 'Portions' : 'Porsi'}
             </span>
           </div>
 
@@ -498,7 +501,7 @@ export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers })
           >
             <span className="text-xs font-bold flex items-center gap-2" style={{ color: PALETTE.dark }}>
               <i className="fa-solid fa-coins" style={{ color: PALETTE.matcha }}></i>
-              Optimasi Hemat AI
+              {isEn ? 'AI Budget Optimizer' : 'Optimasi Hemat AI'}
             </span>
             <button
               type="button"
@@ -526,7 +529,7 @@ export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers })
         >
           <div className="flex items-center justify-between">
             <h3 className="font-display text-sm font-extrabold" style={{ color: PALETTE.dark }}>
-              Bahan Resep
+              {isEn ? 'Recipe Ingredients' : 'Bahan Resep'}
             </h3>
             <span
               id="ai-badge-status"
@@ -539,7 +542,7 @@ export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers })
               }}
             >
               <i className="fa-solid fa-wand-magic-sparkles" style={{ color: PALETTE.matcha }}></i>
-              {isGenerating ? 'Menghitung...' : 'AI Presisi'}
+              {isGenerating ? (isEn ? 'Calculating...' : 'Menghitung...') : (isEn ? 'AI Precision' : 'AI Presisi')}
             </span>
           </div>
 
@@ -594,7 +597,7 @@ export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers })
                 className="text-[10px] font-bold block"
                 style={{ color: 'rgba(18, 63, 27, 0.65)' }}
               >
-                Estimasi Biaya
+                {isEn ? 'Estimated Cost' : 'Estimasi Biaya'}
               </span>
               <span
                 id="total-price-display"
@@ -615,7 +618,7 @@ export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers })
               }}
             >
               <i className="fa-solid fa-cart-shopping" style={{ color: PALETTE.mint }}></i>
-              <span>Pesan Petani</span>
+              <span>{isEn ? 'Order Farmers' : 'Pesan Petani'}</span>
             </button>
           </div>
         </div>

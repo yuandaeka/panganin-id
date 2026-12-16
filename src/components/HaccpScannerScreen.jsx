@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 import {
   computeDeterministicNutrition,
   enrichFoodItemWithDensity,
@@ -15,47 +16,62 @@ const PALETTE = {
 const SCAN_CATEGORIES = [
   {
     id: 'bahan',
-    title: 'Bahan',
-    subtitle: 'Kesegaran, tekstur, bau & keamanan bahan pangan',
-    badge: 'Foto + Info Wajib',
+    title: { id: 'Bahan', en: 'Ingredients' },
+    subtitle: {
+      id: 'Kesegaran, tekstur, bau & keamanan bahan pangan',
+      en: 'Freshness, texture, odor & raw ingredient safety',
+    },
+    badge: { id: 'Foto + Info Wajib', en: 'Photo + Info Required' },
     icon: 'fa-carrot',
-    headerTitle: 'Scan Bahan Pangan',
+    headerTitle: { id: 'Scan Bahan Pangan', en: 'Scan Ingredients' },
     image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=600',
   },
   {
     id: 'penyimpanan',
-    title: 'Penyimpanan',
-    subtitle: 'Audit kulkas, chiller, freezer & rak bahan',
-    badge: 'Foto + Suhu (Opsional)',
+    title: { id: 'Penyimpanan', en: 'Storage' },
+    subtitle: {
+      id: 'Audit kulkas, chiller, freezer & rak bahan',
+      en: 'Audit fridge, chiller, freezer & dry racks',
+    },
+    badge: { id: 'Foto + Suhu (Opsional)', en: 'Photo + Temp (Optional)' },
     icon: 'fa-snowflake',
-    headerTitle: 'Scan Penyimpanan',
+    headerTitle: { id: 'Scan Penyimpanan', en: 'Scan Storage' },
     image: 'https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?auto=format&fit=crop&q=80&w=600',
   },
   {
     id: 'dapur',
-    title: 'Dapur',
-    subtitle: 'Kebersihan, sanitasi & tata letak area masak',
-    badge: 'Foto Langsung',
+    title: { id: 'Dapur', en: 'Kitchen' },
+    subtitle: {
+      id: 'Kebersihan, sanitasi & tata letak area masak',
+      en: 'Hygiene, sanitation & cooking area layout',
+    },
+    badge: { id: 'Foto Langsung', en: 'Direct Photo' },
     icon: 'fa-kitchen-set',
-    headerTitle: 'Scan Area Dapur',
+    headerTitle: { id: 'Scan Area Dapur', en: 'Scan Kitchen Area' },
     image: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&q=80&w=600',
   },
   {
     id: 'kemasan',
-    title: 'Kemasan Makanan',
-    subtitle: 'Keamanan wadah makanan matang & kode plastik',
-    badge: 'Foto + Detail (Opsional)',
+    title: { id: 'Kemasan Makanan', en: 'Food Packaging' },
+    subtitle: {
+      id: 'Keamanan wadah makanan matang & kode plastik',
+      en: 'Cooked meal container safety & plastic codes',
+    },
+    badge: { id: 'Foto + Detail (Opsional)', en: 'Photo + Details (Optional)' },
     icon: 'fa-box-open',
-    headerTitle: 'Scan Kemasan Matang',
+    headerTitle: { id: 'Scan Kemasan Matang', en: 'Scan Food Packaging' },
     image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=600',
   },
   {
     id: 'makanan',
-    title: 'Makanan & Kalori',
-    subtitle: 'Hitung estimasi kalori, protein, karbo, lemak & gizi hidangan',
-    badge: 'Foto Langsung • Gizi AI',
+    title: { id: 'Makanan & Kalori', en: 'Meal & Calories' },
+    subtitle: {
+      id: 'Hitung estimasi kalori, protein, karbo, lemak & gizi hidangan',
+      en: 'Calculate calories, protein, carbs, fat & meal nutrition',
+    },
+    badge: { id: 'Foto Langsung • Gizi AI', en: 'Direct Photo • AI Nutrition' },
     icon: 'fa-utensils',
-    headerTitle: 'Scan Makanan & Kalori',
+    headerTitle: { id: 'Scan Makanan & Kalori', en: 'Scan Meal & Calories' },
     image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&q=80&w=600',
     featured: true,
   },
@@ -107,6 +123,9 @@ function compressImageFile(file) {
 }
 
 export default function HaccpScannerScreen({ onBackToHome }) {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const pick = (obj) => (obj ? obj[language] || obj.id : '');
   const [selectedCategory, setSelectedCategory] = useState(null);
 
   // Photo & Camera state
@@ -354,6 +373,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
           storageTemp: selectedCategory === 'penyimpanan' ? storageTemp.trim() : '',
           packagingMaterial: selectedCategory === 'kemasan' ? packagingMaterial.trim() : '',
           plasticCode: selectedCategory === 'kemasan' ? plasticCode.trim() : '',
+          language,
         }),
       });
 
@@ -450,6 +470,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
           imageDataUrl,
           tab: 'makanan',
           adjustedFoodItems: validItems,
+          language,
         }),
       });
 
@@ -500,7 +521,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
               Panganify Scan
             </h2>
             <p className="text-xs font-medium" style={{ color: 'rgba(18, 63, 27, 0.7)' }}>
-              Pilih salah satu kategori untuk mulai audit AI
+              {isEn ? 'Choose a category to start your AI audit' : 'Pilih salah satu kategori untuk mulai audit AI'}
             </p>
           </div>
         </div>
@@ -519,10 +540,12 @@ export default function HaccpScannerScreen({ onBackToHome }) {
             </div>
             <div>
               <p className="font-display text-sm font-extrabold leading-snug">
-                Audit Keamanan Pangan Berbasis AI
+                {isEn ? 'AI-Powered Food Safety & Nutrition Audit' : 'Audit Keamanan Pangan Berbasis AI'}
               </p>
               <p className="text-[11px] text-white/85 mt-0.5 leading-snug">
-                Ambil foto langsung dari kamera atau galeri untuk cek kelayakan HACCP.
+                {isEn
+                  ? 'Capture directly from camera or gallery to check HACCP safety & meal calories.'
+                  : 'Ambil foto langsung dari kamera atau galeri untuk cek kelayakan HACCP.'}
               </p>
             </div>
           </div>
@@ -534,7 +557,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
             className="text-[11px] font-extrabold uppercase tracking-wider block px-0.5"
             style={{ color: 'rgba(18, 63, 27, 0.65)' }}
           >
-            Pilih Kategori Scan (5 Menu)
+            {isEn ? 'Select Scan Category (5 Menus)' : 'Pilih Kategori Scan (5 Menu)'}
           </span>
 
           <div className="grid grid-cols-2 gap-3">
@@ -560,7 +583,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                 >
                   <img
                     src={cat.image}
-                    alt={cat.title}
+                    alt={pick(cat.title)}
                     className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
                   />
                   {/* Subtle botanical gradient overlay for crisp badge legibility */}
@@ -596,13 +619,13 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                       className="font-display text-sm font-extrabold leading-snug"
                       style={{ color: PALETTE.dark }}
                     >
-                      {cat.title}
+                      {pick(cat.title)}
                     </h3>
                     <p
                       className="text-[10px] mt-1 leading-relaxed line-clamp-2"
                       style={{ color: 'rgba(18, 63, 27, 0.7)' }}
                     >
-                      {cat.subtitle}
+                      {pick(cat.subtitle)}
                     </p>
                   </div>
 
@@ -614,7 +637,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                         color: PALETTE.dark,
                       }}
                     >
-                      {cat.badge}
+                      {pick(cat.badge)}
                     </span>
                     <i
                       className="fa-solid fa-arrow-right text-[10px] group-hover:translate-x-0.5 transition-transform shrink-0"
@@ -673,10 +696,10 @@ export default function HaccpScannerScreen({ onBackToHome }) {
               className="font-display text-lg font-extrabold leading-tight truncate"
               style={{ color: PALETTE.dark }}
             >
-              {activeCategoryObj?.headerTitle}
+              {pick(activeCategoryObj?.headerTitle)}
             </h2>
             <p className="text-[11px] font-medium truncate" style={{ color: 'rgba(18, 63, 27, 0.7)' }}>
-              {activeCategoryObj?.subtitle}
+              {pick(activeCategoryObj?.subtitle)}
             </p>
           </div>
         </div>
@@ -699,7 +722,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
         <div className="flex items-center justify-between">
           <span className="text-xs font-extrabold flex items-center gap-1.5" style={{ color: PALETTE.dark }}>
             <i className="fa-solid fa-camera" style={{ color: PALETTE.matcha }}></i>
-            1. Foto {activeCategoryObj?.title}
+            {isEn ? `1. ${pick(activeCategoryObj?.title)} Photo` : `1. Foto ${pick(activeCategoryObj?.title)}`}
           </span>
           <span
             className="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
@@ -708,7 +731,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
               color: imageDataUrl ? '#FFFFFF' : PALETTE.dark,
             }}
           >
-            {imageDataUrl ? '✓ Foto Siap' : 'Wajib'}
+            {imageDataUrl ? (isEn ? '✓ Photo Ready' : '✓ Foto Siap') : (isEn ? 'Required' : 'Wajib')}
           </span>
         </div>
 
@@ -738,7 +761,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                 style={{ backgroundColor: PALETTE.matcha }}
               >
                 <i className="fa-solid fa-circle-dot"></i>
-                Jepret Foto
+                {isEn ? 'Capture Photo' : 'Jepret Foto'}
               </button>
               <button
                 type="button"
@@ -747,7 +770,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                 style={{ backgroundColor: PALETTE.cream, color: PALETTE.dark }}
               >
                 <i className="fa-solid fa-xmark"></i>
-                Batal
+                {isEn ? 'Cancel' : 'Batal'}
               </button>
             </div>
           </div>
@@ -773,7 +796,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                 style={{ backgroundColor: PALETTE.cream, color: PALETTE.dark }}
               >
                 <i className="fa-solid fa-camera" style={{ color: PALETTE.matcha }}></i>
-                Foto Ulang
+                {isEn ? 'Retake' : 'Foto Ulang'}
               </button>
               <button
                 type="button"
@@ -782,7 +805,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                 style={{ backgroundColor: PALETTE.cream, color: PALETTE.dark }}
               >
                 <i className="fa-solid fa-image" style={{ color: PALETTE.matcha }}></i>
-                Ganti dari Galeri
+                {isEn ? 'Choose Gallery' : 'Ganti dari Galeri'}
               </button>
             </div>
           </div>
@@ -802,7 +825,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
               <i className="fa-solid fa-cloud-arrow-up text-xl"></i>
             </div>
             <p className="text-xs font-semibold" style={{ color: PALETTE.dark }}>
-              Ambil langsung dengan kamera atau pilih foto dari galeri
+              {isEn ? 'Take a photo with your camera or upload from gallery' : 'Ambil langsung dengan kamera atau pilih foto dari galeri'}
             </p>
             <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button
@@ -812,7 +835,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                 style={{ backgroundColor: PALETTE.dark }}
               >
                 <i className="fa-solid fa-camera" style={{ color: PALETTE.mint }}></i>
-                Kamera
+                {isEn ? 'Camera' : 'Kamera'}
               </button>
               <button
                 type="button"
@@ -825,7 +848,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                 }}
               >
                 <i className="fa-solid fa-images" style={{ color: PALETTE.matcha }}></i>
-                Upload Foto
+                {isEn ? 'Upload Photo' : 'Upload Foto'}
               </button>
             </div>
           </div>
@@ -849,7 +872,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold flex items-center gap-1.5" style={{ color: PALETTE.dark }}>
               <i className="fa-solid fa-clipboard-list" style={{ color: PALETTE.matcha }}></i>
-              2. Kondisi, Tekstur, Bau & Penyimpanan
+              {isEn ? '2. Condition, Texture, Odor & Storage' : '2. Kondisi, Tekstur, Bau & Penyimpanan'}
             </span>
             <span
               className="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
@@ -858,7 +881,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                 color: bahanNotes.trim() ? '#FFFFFF' : PALETTE.dark,
               }}
             >
-              {bahanNotes.trim() ? '✓ Terisi' : 'Wajib'}
+              {bahanNotes.trim() ? (isEn ? '✓ Filled' : '✓ Terisi') : (isEn ? 'Required' : 'Wajib')}
             </span>
           </div>
 
@@ -866,7 +889,11 @@ export default function HaccpScannerScreen({ onBackToHome }) {
             rows={4}
             value={bahanNotes}
             onChange={(e) => setBahanNotes(e.target.value)}
-            placeholder="Tuliskan kondisi, tekstur, bau, dan terakhir disimpan di mana...&#10;Contoh: Kondisi segar, tekstur kenyal tidak berlendir, bau normal, terakhir disimpan di chiller 4°C sejak pagi."
+            placeholder={
+              isEn
+                ? 'Describe condition, texture, odor, and where it was last stored...\nExample: Fresh condition, firm texture not slimy, normal odor, stored in 4°C chiller since morning.'
+                : 'Tuliskan kondisi, tekstur, bau, dan terakhir disimpan di mana...\nContoh: Kondisi segar, tekstur kenyal tidak berlendir, bau normal, terakhir disimpan di chiller 4°C sejak pagi.'
+            }
             className="w-full rounded-2xl p-3 text-xs font-medium leading-relaxed focus:outline-none resize-none"
             style={{
               backgroundColor: PALETTE.softCream,
@@ -876,7 +903,9 @@ export default function HaccpScannerScreen({ onBackToHome }) {
           />
 
           <p className="text-[10px] font-medium" style={{ color: 'rgba(18, 63, 27, 0.7)' }}>
-            * Wajib diisi bersama foto agar tombol <strong>Analisis AI</strong> aktif.
+            {isEn
+              ? '* Required together with photo to unlock AI Analysis.'
+              : '* Wajib diisi bersama foto agar tombol Analisis AI aktif.'}
           </p>
         </div>
       )}
@@ -890,13 +919,13 @@ export default function HaccpScannerScreen({ onBackToHome }) {
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold flex items-center gap-1.5" style={{ color: PALETTE.dark }}>
               <i className="fa-solid fa-temperature-half" style={{ color: PALETTE.matcha }}></i>
-              2. Suhu Penyimpanan
+              {isEn ? '2. Storage Temperature' : '2. Suhu Penyimpanan'}
             </span>
             <span
               className="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
               style={{ backgroundColor: PALETTE.cream, color: PALETTE.dark }}
             >
-              Opsional
+              {isEn ? 'Optional' : 'Opsional'}
             </span>
           </div>
 
@@ -904,7 +933,11 @@ export default function HaccpScannerScreen({ onBackToHome }) {
             type="text"
             value={storageTemp}
             onChange={(e) => setStorageTemp(e.target.value)}
-            placeholder="Contoh: 4°C, -18°C, atau 25°C (boleh dikosongkan)"
+            placeholder={
+              isEn
+                ? 'Example: 4°C, -18°C, or 25°C (optional)'
+                : 'Contoh: 4°C, -18°C, atau 25°C (boleh dikosongkan)'
+            }
             className="w-full rounded-2xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none"
             style={{
               backgroundColor: PALETTE.softCream,
@@ -931,7 +964,9 @@ export default function HaccpScannerScreen({ onBackToHome }) {
           </div>
 
           <p className="text-[10px] font-medium" style={{ color: 'rgba(18, 63, 27, 0.7)' }}>
-            Lebih akurat jika suhu diisi. Jika tidak diisi, AI akan memperkirakan kondisinya dari foto.
+            {isEn
+              ? 'More accurate if temperature is filled. If left empty, AI will estimate conditions from the photo.'
+              : 'Lebih akurat jika suhu diisi. Jika tidak diisi, AI akan memperkirakan kondisinya dari foto.'}
           </p>
         </div>
       )}
@@ -944,7 +979,9 @@ export default function HaccpScannerScreen({ onBackToHome }) {
         >
           <i className="fa-solid fa-circle-info text-xs shrink-0" style={{ color: PALETTE.dark }}></i>
           <p className="text-[11px] font-semibold" style={{ color: PALETTE.dark }}>
-            Cukup unggah atau foto area dapur, lalu langsung klik <strong>Analisis AI</strong>.
+            {isEn
+              ? 'Simply upload or capture your kitchen area, then tap AI Analysis.'
+              : 'Cukup unggah atau foto area dapur, lalu langsung klik Analisis AI.'}
           </p>
         </div>
       )}
@@ -957,7 +994,9 @@ export default function HaccpScannerScreen({ onBackToHome }) {
         >
           <i className="fa-solid fa-fire text-xs shrink-0" style={{ color: PALETTE.matcha }}></i>
           <p className="text-[11px] font-semibold" style={{ color: PALETTE.dark }}>
-            Foto makanan Anda, lalu klik <strong>Analisis</strong> untuk menghitung kalori, protein, karbohidrat, lemak & serat.
+            {isEn
+              ? 'Snap a photo of your meal, then tap Analyze to calculate calories, protein, carbs, fat & fiber.'
+              : 'Foto makanan Anda, lalu klik Analisis untuk menghitung kalori, protein, karbohidrat, lemak & serat.'}
           </p>
         </div>
       )}
@@ -971,25 +1010,29 @@ export default function HaccpScannerScreen({ onBackToHome }) {
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold flex items-center gap-1.5" style={{ color: PALETTE.dark }}>
               <i className="fa-solid fa-recycle" style={{ color: PALETTE.matcha }}></i>
-              2. Detail Bahan & Logo Plastik
+              {isEn ? '2. Packaging Material & Plastic Code' : '2. Detail Bahan & Logo Plastik'}
             </span>
             <span
               className="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
               style={{ backgroundColor: PALETTE.cream, color: PALETTE.dark }}
             >
-              Opsional
+              {isEn ? 'Optional' : 'Opsional'}
             </span>
           </div>
 
           <div className="space-y-1.5">
             <label className="text-[10px] font-extrabold uppercase tracking-wider block" style={{ color: 'rgba(18, 63, 27, 0.7)' }}>
-              Bahan Kemasan
+              {isEn ? 'Packaging Material' : 'Bahan Kemasan'}
             </label>
             <input
               type="text"
               value={packagingMaterial}
               onChange={(e) => setPackagingMaterial(e.target.value)}
-              placeholder="Contoh: Plastik, Styrofoam, Kertas Kraft, Stainless, Daun..."
+              placeholder={
+                isEn
+                  ? 'Example: Plastic, Styrofoam, Kraft Paper, Stainless, Leaf...'
+                  : 'Contoh: Plastik, Styrofoam, Kertas Kraft, Stainless, Daun...'
+              }
               className="w-full rounded-2xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none"
               style={{
                 backgroundColor: PALETTE.softCream,
@@ -1001,7 +1044,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
 
           <div className="space-y-1.5">
             <label className="text-[10px] font-extrabold uppercase tracking-wider block" style={{ color: 'rgba(18, 63, 27, 0.7)' }}>
-              Kode Logo Plastik (Jika Ada)
+              {isEn ? 'Plastic Recycling Code (If Visible)' : 'Kode Logo Plastik (Jika Ada)'}
             </label>
             <div className="flex flex-wrap gap-1.5">
               {PLASTIC_CODES.map((p) => {
@@ -1046,17 +1089,23 @@ export default function HaccpScannerScreen({ onBackToHome }) {
         {isAnalyzing ? (
           <>
             <i className="fa-solid fa-spinner fa-spin"></i>
-            <span>Menganalisis dengan AI...</span>
+            <span>{isEn ? 'Analyzing with AI...' : 'Menganalisis dengan AI...'}</span>
           </>
         ) : (
           <>
             <i className="fa-solid fa-wand-magic-sparkles"></i>
             <span>
               {selectedCategory === 'bahan' && !isReadyToAnalyze
-                ? 'Lengkapi Foto & Kondisi Bahan untuk Analisis'
+                ? isEn
+                  ? 'Complete Photo & Ingredient Condition to Analyze'
+                  : 'Lengkapi Foto & Kondisi Bahan untuk Analisis'
                 : !imageDataUrl
-                ? 'Unggah / Ambil Foto Terlebih Dahulu'
-                : `Analisis ${activeCategoryObj?.title} Sekarang`}
+                ? isEn
+                  ? 'Upload or Capture a Photo First'
+                  : 'Unggah / Ambil Foto Terlebih Dahulu'
+                : isEn
+                ? `Analyze ${pick(activeCategoryObj?.title)} Now`
+                : `Analisis ${pick(activeCategoryObj?.title)} Sekarang`}
             </span>
           </>
         )}
@@ -1067,7 +1116,9 @@ export default function HaccpScannerScreen({ onBackToHome }) {
         <div className="rounded-2xl p-3.5 bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
           <i className="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 shrink-0"></i>
           <div>
-            <p className="font-extrabold">Foto Tidak Sesuai Kategori</p>
+            <p className="font-extrabold">
+              {isEn ? 'Photo Does Not Match Category' : 'Foto Tidak Sesuai Kategori'}
+            </p>
             <p className="mt-0.5 text-[11px] leading-relaxed">{rejectionMessage}</p>
           </div>
         </div>
@@ -1078,7 +1129,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
         <div className="rounded-2xl p-3.5 bg-red-50 border border-red-200 text-red-900 text-xs flex items-start gap-2.5">
           <i className="fa-solid fa-circle-exclamation text-red-600 mt-0.5 shrink-0"></i>
           <div>
-            <p className="font-extrabold">Analisis Gagal</p>
+            <p className="font-extrabold">{isEn ? 'Analysis Failed' : 'Analisis Gagal'}</p>
             <p className="mt-0.5 text-[11px] leading-relaxed">{errorMessage}</p>
           </div>
         </div>
@@ -1152,7 +1203,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                   </div>
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-white/75 block">
-                      Estimasi Kalori
+                      {isEn ? 'Estimated Calories' : 'Estimasi Kalori'}
                     </span>
                     <span className="font-display text-lg font-black leading-tight block">
                       {analysisResult.calories || '— Kkal'}
@@ -1169,13 +1220,13 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                 )}
               </div>
 
-              {/* 4 Macro Tiles: Protein, Karbo, Lemak, Serat */}
+              {/* 4 Macro Tiles: Protein, Carbs, Fat, Fiber */}
               <div className="grid grid-cols-4 gap-1.5">
                 {[
                   { label: 'Protein', val: analysisResult.protein || '—', icon: 'fa-dumbbell' },
-                  { label: 'Karbo', val: analysisResult.carbs || '—', icon: 'fa-wheat-awn' },
-                  { label: 'Lemak', val: analysisResult.fat || '—', icon: 'fa-droplet' },
-                  { label: 'Serat', val: analysisResult.fiber || '—', icon: 'fa-leaf' },
+                  { label: isEn ? 'Carbs' : 'Karbo', val: analysisResult.carbs || '—', icon: 'fa-wheat-awn' },
+                  { label: isEn ? 'Fat' : 'Lemak', val: analysisResult.fat || '—', icon: 'fa-droplet' },
+                  { label: isEn ? 'Fiber' : 'Serat', val: analysisResult.fiber || '—', icon: 'fa-leaf' },
                 ].map((m) => (
                   <div
                     key={m.label}
@@ -1200,7 +1251,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                   style={{ backgroundColor: PALETTE.softCream, border: `1px solid ${PALETTE.cream}` }}
                 >
                   <span className="font-bold" style={{ color: 'rgba(18, 63, 27, 0.75)' }}>
-                    Estimasi Gula Total
+                    {isEn ? 'Estimated Total Sugar' : 'Estimasi Gula Total'}
                   </span>
                   <span className="font-extrabold" style={{ color: PALETTE.dark }}>
                     {analysisResult.sugar}
@@ -1217,10 +1268,12 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                   <div>
                     <h4 className="font-display text-xs font-extrabold flex items-center gap-1.5" style={{ color: PALETTE.dark }}>
                       <i className="fa-solid fa-sliders" style={{ color: PALETTE.matcha }}></i>
-                      Makanan Terdeteksi (Sesuaikan Gram)
+                      {isEn ? 'Detected Foods (Adjust Grams)' : 'Makanan Terdeteksi (Sesuaikan Gram)'}
                     </h4>
                     <p className="text-[10px] font-medium mt-0.5" style={{ color: 'rgba(18, 63, 27, 0.68)' }}>
-                      Ubah berat gram atau tambah item jika belum sesuai agar lebih akurat.
+                      {isEn
+                        ? 'Adjust gram weights or add missing items for higher accuracy.'
+                        : 'Ubah berat gram atau tambah item jika belum sesuai agar lebih akurat.'}
                     </p>
                   </div>
                   <span
@@ -1315,7 +1368,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                     type="text"
                     value={newFoodName}
                     onChange={(e) => setNewFoodName(e.target.value)}
-                    placeholder="+ Tambah makanan (misal: Kentang)"
+                    placeholder={isEn ? '+ Add food (e.g. Potato)' : '+ Tambah makanan (misal: Kentang)'}
                     className="flex-1 min-w-0 rounded-xl px-2.5 py-2 text-[11px] font-semibold bg-white focus:outline-none"
                     style={{ color: PALETTE.dark, border: `1px solid ${PALETTE.mint}` }}
                   />
@@ -1358,12 +1411,12 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                   {isRecalculating ? (
                     <>
                       <i className="fa-solid fa-spinner fa-spin"></i>
-                      <span>Menghitung Ulang Kalori...</span>
+                      <span>{isEn ? 'Recalculating Calories...' : 'Menghitung Ulang Kalori...'}</span>
                     </>
                   ) : (
                     <>
                       <i className="fa-solid fa-arrows-rotate" style={{ color: PALETTE.mint }}></i>
-                      <span>Hitung Ulang Kalori Lebih Akurat</span>
+                      <span>{isEn ? 'Recalculate with AI Accuracy' : 'Hitung Ulang Kalori Lebih Akurat'}</span>
                     </>
                   )}
                 </button>
@@ -1374,7 +1427,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-2xl p-2.5" style={{ backgroundColor: PALETTE.softCream, border: `1px solid ${PALETTE.cream}` }}>
                 <span className="text-[9px] font-extrabold uppercase block" style={{ color: 'rgba(18, 63, 27, 0.6)' }}>
-                  Suhu / Penyimpanan
+                  {isEn ? 'Temp / Storage' : 'Suhu / Penyimpanan'}
                 </span>
                 <span className="text-[11px] font-bold mt-0.5 block" style={{ color: PALETTE.dark }}>
                   {analysisResult.temp}
@@ -1382,7 +1435,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
               </div>
               <div className="rounded-2xl p-2.5" style={{ backgroundColor: PALETTE.softCream, border: `1px solid ${PALETTE.cream}` }}>
                 <span className="text-[9px] font-extrabold uppercase block" style={{ color: 'rgba(18, 63, 27, 0.6)' }}>
-                  Material / Batas Aman
+                  {isEn ? 'Material / Safe Limit' : 'Material / Batas Aman'}
                 </span>
                 <span className="text-[11px] font-bold mt-0.5 block" style={{ color: PALETTE.dark }}>
                   {analysisResult.packaging}
@@ -1396,23 +1449,23 @@ export default function HaccpScannerScreen({ onBackToHome }) {
             (analysisResult.cemaranFisik || analysisResult.cemaranKimia || analysisResult.cemaranMikrobiologi) && (
               <div className="space-y-2 pt-1">
                 <span className="text-[10px] font-extrabold uppercase tracking-wider block" style={{ color: 'rgba(18, 63, 27, 0.65)' }}>
-                  Identifikasi Titik Kritis (CCP)
+                  {isEn ? 'Critical Control Points (CCP)' : 'Identifikasi Titik Kritis (CCP)'}
                 </span>
                 {analysisResult.cemaranFisik && (
                   <div className="rounded-2xl p-2.5 text-[11px]" style={{ backgroundColor: PALETTE.softCream }}>
-                    <strong style={{ color: PALETTE.dark }}>Cemaran Fisik: </strong>
+                    <strong style={{ color: PALETTE.dark }}>{isEn ? 'Physical Hazard: ' : 'Cemaran Fisik: '}</strong>
                     <span style={{ color: 'rgba(18, 63, 27, 0.8)' }}>{analysisResult.cemaranFisik}</span>
                   </div>
                 )}
                 {analysisResult.cemaranKimia && (
                   <div className="rounded-2xl p-2.5 text-[11px]" style={{ backgroundColor: PALETTE.softCream }}>
-                    <strong style={{ color: PALETTE.dark }}>Cemaran Kimia: </strong>
+                    <strong style={{ color: PALETTE.dark }}>{isEn ? 'Chemical Hazard: ' : 'Cemaran Kimia: '}</strong>
                     <span style={{ color: 'rgba(18, 63, 27, 0.8)' }}>{analysisResult.cemaranKimia}</span>
                   </div>
                 )}
                 {analysisResult.cemaranMikrobiologi && (
                   <div className="rounded-2xl p-2.5 text-[11px]" style={{ backgroundColor: PALETTE.softCream }}>
-                    <strong style={{ color: PALETTE.dark }}>Cemaran Mikrobiologi: </strong>
+                    <strong style={{ color: PALETTE.dark }}>{isEn ? 'Microbiological Hazard: ' : 'Cemaran Mikrobiologi: '}</strong>
                     <span style={{ color: 'rgba(18, 63, 27, 0.8)' }}>{analysisResult.cemaranMikrobiologi}</span>
                   </div>
                 )}

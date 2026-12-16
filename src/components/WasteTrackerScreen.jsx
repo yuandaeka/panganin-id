@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useLanguage } from '../context/LanguageContext';
 
 const PALETTE = {
   dark: '#123F1B',
@@ -304,6 +305,8 @@ export default function WasteTrackerScreen({
   totalWeight = 325,
   totalPoints = 4500,
 }) {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [activeTab, setActiveTab] = useState('map'); // 'map' (Peta Daur Ulang) | 'match' (Cocokkan Sampah)
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCenterId, setSelectedCenterId] = useState(RECYCLE_CENTERS[0].id);
@@ -491,8 +494,8 @@ export default function WasteTrackerScreen({
       style={{ borderBottom: `1px solid rgba(189, 211, 167, 0.65)` }}
     >
       {[
-        { id: 'map', label: 'Peta Daur Ulang', icon: 'fa-map-location-dot' },
-        { id: 'match', label: 'Cocokkan Sampah', icon: 'fa-recycle' },
+        { id: 'map', label: isEn ? 'Recycle Map' : 'Peta Daur Ulang', icon: 'fa-map-location-dot' },
+        { id: 'match', label: isEn ? 'Match Waste' : 'Cocokkan Sampah', icon: 'fa-recycle' },
       ].map((tab) => {
         const isActive = activeTab === tab.id;
         return (
@@ -563,13 +566,15 @@ export default function WasteTrackerScreen({
                 className="font-display text-base font-extrabold leading-tight truncate"
                 style={{ color: PALETTE.dark }}
               >
-                Peta Daur Ulang
+                {isEn ? 'Recycle Map' : 'Peta Daur Ulang'}
               </h2>
               <p
                 className="text-[11px] font-medium truncate"
                 style={{ color: 'rgba(18, 63, 27, 0.78)' }}
               >
-                Temukan titik Drop Off dan layanan Pick Up di sekitarmu.
+                {isEn
+                  ? 'Find Drop Off points and Pick Up services near you.'
+                  : 'Temukan titik Drop Off dan layanan Pick Up di sekitarmu.'}
               </p>
             </div>
           </div>
@@ -599,7 +604,7 @@ export default function WasteTrackerScreen({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari Sentra Recycle..."
+                placeholder={isEn ? 'Search Recycle Centers...' : 'Cari Sentra Recycle...'}
                 className="flex-1 bg-transparent text-xs font-semibold focus:outline-none min-w-0"
                 style={{ color: PALETTE.dark }}
               />
@@ -634,13 +639,13 @@ export default function WasteTrackerScreen({
 
           <div className="flex items-center justify-between mb-2.5">
             <h3 className="font-display text-sm font-extrabold" style={{ color: PALETTE.dark }}>
-              Sentra Recycle Terdekat
+              {isEn ? 'Nearest Recycle Centers' : 'Sentra Recycle Terdekat'}
             </h3>
             <span
               className="text-[10px] font-bold px-2 py-0.5 rounded-full"
               style={{ backgroundColor: PALETTE.cream, color: PALETTE.dark }}
             >
-              {filteredCenters.length} Lokasi
+              {filteredCenters.length} {isEn ? 'Locations' : 'Lokasi'}
             </span>
           </div>
 
@@ -705,7 +710,7 @@ export default function WasteTrackerScreen({
                     className="pressable w-full mt-2 py-1.5 rounded-xl text-[10px] font-extrabold text-white cursor-pointer"
                     style={{ backgroundColor: PALETTE.dark }}
                   >
-                    Setor ke Sini
+                    {isEn ? 'Deposit Here' : 'Setor ke Sini'}
                   </button>
                 </div>
               );
@@ -751,7 +756,7 @@ export default function WasteTrackerScreen({
                 Waste to Value
               </h2>
               <p className="text-[11px] font-medium" style={{ color: 'rgba(18, 63, 27, 0.7)' }}>
-                Cocokkan jenis sampah dengan sentra daur ulang
+                {isEn ? 'Match waste types with certified recycle centers' : 'Cocokkan jenis sampah dengan sentra daur ulang'}
               </p>
             </div>
           </div>
@@ -799,7 +804,7 @@ export default function WasteTrackerScreen({
           </div>
 
           <p className="font-display text-sm font-extrabold px-0.5" style={{ color: PALETTE.dark }}>
-            Dampak Sirkular Dapur Anda
+            {isEn ? 'Your Kitchen Circular Impact' : 'Dampak Sirkular Dapur Anda'}
           </p>
 
           {/* 3 White Stat Tiles (Reused | Recycled | Composted) */}
@@ -831,7 +836,7 @@ export default function WasteTrackerScreen({
         {/* WASTE COLLECTION SERVICES 3x2 CIRCULAR ICON GRID (Reference Image 2) */}
         <div className="space-y-3">
           <h3 className="font-display text-base font-extrabold" style={{ color: PALETTE.dark }}>
-            Pilih Jenis Sampah
+            {isEn ? 'Select Waste Category' : 'Pilih Jenis Sampah'}
           </h3>
 
           <div className="grid grid-cols-3 gap-y-4 gap-x-3">
@@ -890,10 +895,12 @@ export default function WasteTrackerScreen({
           >
             <i className="fa-solid fa-hand-pointer text-base" style={{ color: PALETTE.matcha }}></i>
             <p className="text-xs font-extrabold" style={{ color: PALETTE.dark }}>
-              Pilih salah satu kategori sampah di atas
+              {isEn ? 'Select a waste category above' : 'Pilih salah satu kategori sampah di atas'}
             </p>
             <p className="text-[11px] font-medium" style={{ color: 'rgba(18, 63, 27, 0.7)' }}>
-              Form input foto, nama sampah, & jumlah akan muncul untuk dicocokkan dengan instansi daur ulang.
+              {isEn
+                ? 'Photo, waste name, & quantity form will appear to match with recycling institutions.'
+                : 'Form input foto, nama sampah, & jumlah akan muncul untuk dicocokkan dengan instansi daur ulang.'}
             </p>
           </div>
         ) : (
@@ -951,7 +958,7 @@ export default function WasteTrackerScreen({
             {/* 1. Foto Sampah (Camera or Gallery) */}
             <div className="space-y-1.5">
               <label className="text-[11px] font-extrabold block" style={{ color: PALETTE.dark }}>
-                1. Foto Sampah
+                {isEn ? '1. Waste Photo' : '1. Foto Sampah'}
               </label>
 
               {wastePhotoUrl ? (
@@ -1002,7 +1009,7 @@ export default function WasteTrackerScreen({
             {/* 2. Sampahnya Sampah Apa (Typing Manual) */}
             <div className="space-y-1.5">
               <label className="text-[11px] font-extrabold block" style={{ color: PALETTE.dark }}>
-                2. Sampahnya Sampah Apa? <span style={{ color: PALETTE.matcha }}>*</span>
+                {isEn ? '2. What Waste Is It?' : '2. Sampahnya Sampah Apa?'} <span style={{ color: PALETTE.matcha }}>*</span>
               </label>
               <input
                 type="text"
@@ -1035,7 +1042,7 @@ export default function WasteTrackerScreen({
             {/* 3. Jumlah (Typing Manual Angka + Satuan Kg / Pcs) */}
             <div className="space-y-1.5">
               <label className="text-[11px] font-extrabold block" style={{ color: PALETTE.dark }}>
-                3. Jumlah Sampah (Kg / Pcs) <span style={{ color: PALETTE.matcha }}>*</span>
+                {isEn ? '3. Quantity (Kg / Pcs)' : '3. Jumlah Sampah (Kg / Pcs)'} <span style={{ color: PALETTE.matcha }}>*</span>
               </label>
               <div className="flex gap-2">
                 <input
@@ -1097,15 +1104,15 @@ export default function WasteTrackerScreen({
               {isMatchingAi ? (
                 <>
                   <i className="fa-solid fa-spinner fa-spin"></i>
-                  <span>AI Mencocokkan Penangkaran & Instansi...</span>
+                  <span>{isEn ? 'AI Matching Centers & Institutions...' : 'AI Mencocokkan Penangkaran & Instansi...'}</span>
                 </>
               ) : (
                 <>
                   <i className="fa-solid fa-wand-magic-sparkles"></i>
                   <span>
                     {isMatchFormReady
-                      ? 'Cocokkan Sampah dengan AI'
-                      : 'Isi Nama & Jumlah Sampah Terlebih Dahulu'}
+                      ? isEn ? 'Match Waste with AI' : 'Cocokkan Sampah dengan AI'
+                      : isEn ? 'Fill Waste Name & Quantity First' : 'Isi Nama & Jumlah Sampah Terlebih Dahulu'}
                   </span>
                 </>
               )}
@@ -1120,7 +1127,7 @@ export default function WasteTrackerScreen({
               <div>
                 <h3 className="font-display text-sm font-extrabold flex items-center gap-1.5" style={{ color: PALETTE.dark }}>
                   <i className="fa-solid fa-sparkles" style={{ color: PALETTE.matcha }}></i>
-                  Rekomendasi Penangkaran & Instansi
+                  {isEn ? 'Recommended Recycling Partners' : 'Rekomendasi Penangkaran & Instansi'}
                 </h3>
                 <p className="text-[11px] font-medium" style={{ color: 'rgba(18, 63, 27, 0.7)' }}>
                   Cocok untuk <strong>{wasteNameInput}</strong> ({wasteAmountInput} {wasteUnit})
@@ -1211,7 +1218,7 @@ export default function WasteTrackerScreen({
         {/* RECENT STORIES (Reference Image 2 Bottom Section) */}
         <div className="space-y-2.5">
           <h3 className="font-display text-base font-extrabold" style={{ color: PALETTE.dark }}>
-            Cerita Daur Ulang
+            {isEn ? 'Recycling Stories' : 'Cerita Daur Ulang'}
           </h3>
 
           <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">

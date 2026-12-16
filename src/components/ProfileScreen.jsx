@@ -273,13 +273,13 @@ export default function ProfileScreen({ onBackToHome, profile, setProfile, darkM
         {/* Exclusive CTA Row */}
         <div className="relative z-10 flex items-center justify-between pt-0.5">
           <span className="text-[11px] font-medium text-white/80">
-            Buka kuota lebih besar & fitur eksklusif
+            {language === 'en' ? 'Unlock higher quotas & exclusive features' : 'Buka kuota lebih besar & fitur eksklusif'}
           </span>
           <span
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-extrabold shrink-0 shadow-xs"
             style={{ backgroundColor: '#90AD2E', color: '#123F1B' }}
           >
-            <span>Lihat Paket</span>
+            <span>{language === 'en' ? 'View Plans' : 'Lihat Paket'}</span>
             <i className="fa-solid fa-arrow-right text-[9px]"></i>
           </span>
         </div>

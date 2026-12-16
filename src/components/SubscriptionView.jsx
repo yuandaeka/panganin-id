@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 
 export const SUBSCRIPTION_PLANS = [
   {
@@ -142,6 +143,8 @@ export default function SubscriptionView({
   onSelectPlan,
   onClose,
 }) {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [expandedPlanId, setExpandedPlanId] = useState(
     currentPlanId === 'free' ? 'enterprise' : currentPlanId
   );
@@ -270,7 +273,7 @@ export default function SubscriptionView({
                     color: plan.btnText,
                   }}
                 >
-                  {isCurrent ? 'Aktif ✓' : 'Choose'}
+                  {isCurrent ? (isEn ? 'Active ✓' : 'Aktif ✓') : 'Choose'}
                 </button>
               </div>
 
@@ -369,7 +372,7 @@ export default function SubscriptionView({
         style={{ border: '1px solid #BDD3A7' }}
       >
         <span className="text-xs font-bold" style={{ color: '#123F1B' }}>
-          Mulai uji coba gratis 7 hari
+          {isEn ? 'Start 7-day free trial' : 'Mulai uji coba gratis 7 hari'}
         </span>
         <button
           type="button"
@@ -396,10 +399,10 @@ export default function SubscriptionView({
         <i className="fa-solid fa-crown" style={{ color: '#BDD3A7' }}></i>
         <span>
           {selectedPlan.id === 'free'
-            ? 'Lanjutkan dengan Paket Free'
+            ? isEn ? 'Continue with Free Plan' : 'Lanjutkan dengan Paket Free'
             : freeTrialEnabled
-            ? `Coba Gratis 7 Hari • ${selectedPlan.name}`
-            : `Aktifkan Paket ${selectedPlan.name}`}
+            ? isEn ? `Start 7-Day Free Trial • ${selectedPlan.name}` : `Coba Gratis 7 Hari • ${selectedPlan.name}`
+            : isEn ? `Activate ${selectedPlan.name} Plan` : `Aktifkan Paket ${selectedPlan.name}`}
         </span>
       </button>
     </section>

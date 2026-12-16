@@ -1,19 +1,36 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 
-const SUGGESTIONS = [
-  {
-    text: "Bagaimana agar kuah sup porsi besar tidak cepat dingin?",
-    label: "🍲 Sup massal tetap hangat?"
-  },
-  {
-    text: "Apa bahaya membungkus makanan panas dengan plastik kresek?",
-    label: "⚠️ Bahaya bungkus kresek?"
-  },
-  {
-    text: "Bagaimana sistem blockchain membantu petani lokal?",
-    label: "🔗 Peran Blockchain tani?"
-  }
-];
+const SUGGESTIONS_BY_LANG = {
+  id: [
+    {
+      text: "Bagaimana agar kuah sup porsi besar tidak cepat dingin?",
+      label: "🍲 Sup massal tetap hangat?"
+    },
+    {
+      text: "Apa bahaya membungkus makanan panas dengan plastik kresek?",
+      label: "⚠️ Bahaya bungkus kresek?"
+    },
+    {
+      text: "Bagaimana sistem blockchain membantu petani lokal?",
+      label: "🔗 Peran Blockchain tani?"
+    }
+  ],
+  en: [
+    {
+      text: "How do I keep large-batch soup hot during delivery?",
+      label: "🍲 Keep bulk soup warm?"
+    },
+    {
+      text: "What are the risks of packing hot food in plastic bags?",
+      label: "⚠️ Hot food plastic risks?"
+    },
+    {
+      text: "How does Panganify help connect with local farmers?",
+      label: "🔗 Local farmer supply?"
+    }
+  ]
+};
 
 const streamSse = async (response, onChunk) => {
   if (!response.ok) {
@@ -65,6 +82,9 @@ const streamSse = async (response, onChunk) => {
 };
 
 export default function AiChatbotScreen({ onClose }) {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const SUGGESTIONS = SUGGESTIONS_BY_LANG[language] || SUGGESTIONS_BY_LANG.id;
   const [messages, setMessages] = useState([
     {
       id: 1,
@@ -202,7 +222,7 @@ export default function AiChatbotScreen({ onClose }) {
           <div>
             <h3 className="font-display text-sm font-extrabold">Panganify AI Assistant</h3>
             <p className="text-[9px] text-emerald-300 flex items-center gap-1.5 font-bold">
-              <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-ping"></span> Ahli Gizi & HACCP Pintar
+              <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-ping"></span> {isEn ? 'Smart Nutrition & HACCP Expert' : 'Ahli Gizi & HACCP Pintar'}
             </p>
           </div>
         </div>
