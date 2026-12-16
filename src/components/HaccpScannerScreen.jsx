@@ -1,4 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
+import {
+  computeDeterministicNutrition,
+  enrichFoodItemWithDensity,
+} from '../utils/nutritionReference';
 
 const PALETTE = {
   dark: '#123F1B',
@@ -268,18 +272,48 @@ export default function HaccpScannerScreen({ onBackToHome }) {
     return true;
   })();
 
+  // Apply instant, mathematically deterministic TKPI Kemenkes recalculation whenever items/grams change
+  const applyLiveDeterministicUpdate = (nextItems) => {
+    const calc = computeDeterministicNutrition(nextItems);
+    const withIds = calc.enrichedItems.map((it, idx) => ({
+      ...it,
+      id: nextItems[idx]?.id || `${Date.now()}-${idx}`,
+    }));
+    setEditableFoodItems(withIds);
+    setAnalysisResult((prev) =>
+      prev
+        ? {
+            ...prev,
+            calories: calc.caloriesText,
+            servingSize: calc.servingSizeText,
+            protein: calc.proteinText,
+            carbs: calc.carbsText,
+            fat: calc.fatText,
+            fiber: calc.fiberText,
+            sugar: calc.sugarText,
+            score: calc.scoreText,
+            boxType: calc.scoreNum >= 65 ? 'safe' : 'danger',
+            verdictTitle: calc.verdictTitle,
+            verdictDesc: calc.verdictDesc,
+            adviceTitle: calc.adviceTitle,
+            adviceText: calc.adviceText,
+            foodItems: withIds,
+          }
+        : prev
+    );
+  };
+
   const syncFoodItemsFromAnalysis = (analysis) => {
+    let rawList = [];
     if (Array.isArray(analysis.foodItems) && analysis.foodItems.length > 0) {
-      setEditableFoodItems(
-        analysis.foodItems.map((item, i) => ({
-          id: `${Date.now()}-${i}`,
-          name: item.name,
-          grams: Number(item.grams) || 50,
-          calories: Number(item.calories) || 0,
-        }))
-      );
+      rawList = analysis.foodItems.map((item, i) => ({
+        ...item,
+        id: `${Date.now()}-${i}`,
+        name: item.name,
+        grams: Number(item.grams) || 50,
+      }));
     } else if (analysis.detectedItems) {
-      const fallback = analysis.detectedItems
+      rawList = analysis.detectedItems
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
@@ -287,9 +321,16 @@ export default function HaccpScannerScreen({ onBackToHome }) {
           id: `${Date.now()}-${i}`,
           name,
           grams: 100,
-          calories: 0,
         }));
-      setEditableFoodItems(fallback);
+    }
+    if (rawList.length > 0) {
+      const calc = computeDeterministicNutrition(rawList);
+      setEditableFoodItems(
+        calc.enrichedItems.map((it, idx) => ({
+          ...it,
+          id: rawList[idx]?.id || `${Date.now()}-${idx}`,
+        }))
+      );
     } else {
       setEditableFoodItems([]);
     }
@@ -343,40 +384,50 @@ export default function HaccpScannerScreen({ onBackToHome }) {
   };
 
   const handleUpdateFoodItem = (id, field, value) => {
-    setEditableFoodItems((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              [field]: field === 'grams' ? Math.max(0, Number(value) || 0) : value,
-            }
-          : item
-      )
-    );
+    const next = editableFoodItems.map((item) => {
+      if (item.id !== id) return item;
+      if (field === 'grams') {
+        const cleanGrams = Math.max(1, Math.round(Number(value) || 1));
+        return enrichFoodItemWithDensity({ ...item, grams: cleanGrams });
+      }
+      // If food name changed, re-resolve per-100g density from TKPI reference
+      return enrichFoodItemWithDensity({
+        id: item.id,
+        name: value,
+        grams: item.grams,
+      });
+    });
+    applyLiveDeterministicUpdate(next);
   };
 
   const handleStepFoodGrams = (id, delta) => {
-    setEditableFoodItems((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, grams: Math.max(5, (Number(item.grams) || 0) + delta) }
-          : item
-      )
+    const next = editableFoodItems.map((item) =>
+      item.id === id
+        ? enrichFoodItemWithDensity({
+            ...item,
+            grams: Math.max(5, Math.round((Number(item.grams) || 0) + delta)),
+          })
+        : item
     );
+    applyLiveDeterministicUpdate(next);
   };
 
   const handleRemoveFoodItem = (id) => {
-    setEditableFoodItems((prev) => prev.filter((item) => item.id !== id));
+    const next = editableFoodItems.filter((item) => item.id !== id);
+    applyLiveDeterministicUpdate(next);
   };
 
   const handleAddFoodItem = () => {
     const cleanName = newFoodName.trim();
     const cleanGrams = Math.max(1, Math.round(Number(newFoodGrams) || 50));
     if (!cleanName) return;
-    setEditableFoodItems((prev) => [
-      ...prev,
-      { id: `${Date.now()}-${Math.random()}`, name: cleanName, grams: cleanGrams, calories: 0 },
-    ]);
+    const added = enrichFoodItemWithDensity({
+      id: `${Date.now()}-${Math.random()}`,
+      name: cleanName,
+      grams: cleanGrams,
+    });
+    const next = [...editableFoodItems, added];
+    applyLiveDeterministicUpdate(next);
     setNewFoodName('');
     setNewFoodGrams('50');
   };
@@ -1197,11 +1248,16 @@ export default function HaccpScannerScreen({ onBackToHome }) {
                           style={{ color: PALETTE.dark }}
                           placeholder="Nama makanan"
                         />
-                        {item.calories > 0 && (
-                          <span className="text-[9px] font-bold block" style={{ color: PALETTE.matcha }}>
-                            ± {item.calories} Kkal
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[9.5px] font-extrabold" style={{ color: PALETTE.matcha }}>
+                            {item.calories} Kkal
                           </span>
-                        )}
+                          {item.kcalPer100g && (
+                            <span className="text-[8.5px] font-semibold" style={{ color: 'rgba(18, 63, 27, 0.55)' }}>
+                              • {item.kcalPer100g} Kkal/100g ({item.refSource || 'TKPI'})
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       {/* Stepper - / Gram Input / + */}

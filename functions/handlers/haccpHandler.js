@@ -1,5 +1,7 @@
-// Panganify HACCP Image Analysis Handler
-// Uses Gemini Vision API. Key read from SERVER-side env var (no VITE_ prefix).
+// Panganify HACCP & Food Vision Analysis Handler
+// Dual-Engine: DeepSeek Vision (deepseek-flash) Primary -> Gemini Vision (gemini-2.5-flash) Fallback.
+// Keys read from SERVER-side env vars (DEEPSEEK_API_KEY / GEMINI_API_KEY).
+import { computeDeterministicNutrition } from '../../src/utils/nutritionReference.js';
 
 const CATEGORY_RULES = {
   dapur: {
@@ -42,10 +44,10 @@ const buildPrompt = (tab, { ingredientInput = '', storageTemp = '', packagingMat
   ].filter(Boolean).join(' ');
 
   const adjustedFoodContext = Array.isArray(adjustedFoodItems) && adjustedFoodItems.length > 0
-    ? `PENGGUNA SUDAH MENYESUAIKAN RINCIAN MAKANAN & BERAT GRAM SECARA MANUAL:\n${adjustedFoodItems
+    ? `PENGGUNA SUDAH MENYESUAIKAN DAFTAR MAKANAN & BERAT GRAM SECARA MANUAL:\n${adjustedFoodItems
         .map((item) => `- ${item.name}: ${item.grams} gram`)
-        .join('\n')}\nWAJIB gunakan daftar item dan berat gram persis di atas untuk menghitung ulang total kalori, protein, karbohidrat, lemak, serat, gula, dan mengembalikan array "foodItems" sesuai daftar yang disesuaikan pengguna dengan kalori per item yang akurat.`
-    : 'Deteksi setiap komponen makanan yang terlihat di foto beserta perkiraan berat masing-masing dalam gram (contoh: Nasi Putih 150g, Kentang 80g, Ayam Goreng 90g) dan masukkan ke array "foodItems".';
+        .join('\n')}\nKembalikan array "foodItems" dengan nama dan grams PERSIS sesuai daftar pengguna di atas, lalu isi densitas gizi matang per 100 gram (kcalPer100g, proteinPer100g, carbsPer100g, fatPer100g, fiberPer100g, sugarPer100g) mengacu pada Tabel Komposisi Pangan Indonesia (TKPI Kemenkes RI) / USDA.`
+    : 'Deteksi setiap komponen makanan matang yang terlihat di foto beserta estimasi berat wajar dalam gram (berat matang siap santap, contoh: Nasi Putih 150g, Ayam Goreng 85g, Sayur 70g, Kerupuk 10g) dan densitas gizi per 100 gram (kcalPer100g, proteinPer100g, carbsPer100g, fatPer100g, fiberPer100g, sugarPer100g) mengacu pada TKPI Kemenkes RI / USDA.';
 
   const analysisInstruction = {
     dapur: 'Audit kebersihan, tata letak, dan sanitasi dapur sesuai HACCP. Berikan skor 0-100, verdict, kategori, suhu lingkungan, material utama, dan rekomendasi perbaikan.',
@@ -90,12 +92,189 @@ KEMBALIKAN HANYA SEBUAH OBJEK JSON (tanpa markdown, tanpa komentar) dengan struk
   "sugar": "estimasi gula contoh: '6g', khusus tab makanan (jika valid)",
   "detectedItems": "daftar komponen makanan yang terlihat dipisahkan koma, khusus tab makanan (jika valid)",
   "foodItems": [
-    { "name": "Nasi Putih", "grams": 150, "calories": 195 }
+    {
+      "name": "Nasi Putih",
+      "grams": 150,
+      "kcalPer100g": 130,
+      "proteinPer100g": 2.7,
+      "carbsPer100g": 28.2,
+      "fatPer100g": 0.3,
+      "fiberPer100g": 0.4,
+      "sugarPer100g": 0.1
+    }
   ],
   "adviceTitle": "judul rekomendasi (jika valid)",
   "adviceText": "rekomendasi tindakan praktis (jika valid)"
 }`;
 };
+
+function extractJsonObject(rawText) {
+  const cleaned = String(rawText || '')
+    .replace(/^```(?:json)?\s*|\s*```$/gi, '')
+    .trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+    }
+    throw new Error('Format JSON respon AI tidak valid.');
+  }
+}
+
+async function readServerKeys() {
+  let deepseekKey = (process.env.DEEPSEEK_API_KEY || '').trim();
+  let geminiKey = (process.env.GEMINI_API_KEY || '').trim();
+
+  // Always prefer fresh .env on disk if present (prevents stale cached process.env in dev server)
+  try {
+    const fs = await import('fs');
+    const path = await import('path');
+    const cwd = process.cwd();
+    const envPaths = [
+      path.resolve(cwd, '.env'),
+      path.resolve(cwd, 'functions/.env'),
+      path.resolve(cwd, '../.env'),
+    ];
+    for (const p of envPaths) {
+      if (fs.existsSync(p)) {
+        const content = fs.readFileSync(p, 'utf-8');
+        content.split('\n').forEach((line) => {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith('#')) return;
+          const [k, ...v] = trimmed.split('=');
+          const keyName = k.trim();
+          const val = v.join('=').trim().replace(/^["']|["']$/g, '');
+          if (keyName === 'DEEPSEEK_API_KEY' && val) deepseekKey = val;
+          if (keyName === 'GEMINI_API_KEY' && val) geminiKey = val;
+        });
+      }
+    }
+  } catch {
+    /* ignore filesystem errors (e.g. serverless read-only) */
+  }
+
+  return { deepseekKey, geminiKey };
+}
+
+async function callDeepSeekVision({ deepseekKey, imageDataUrl, prompt, adjustedFoodItems, tab }) {
+  const normalizedUrl = imageDataUrl.startsWith('data:image/')
+    ? imageDataUrl
+    : `data:image/jpeg;base64,${imageDataUrl}`;
+
+  // 1) Primary multimodal vision call using deepseek-flash
+  try {
+    const response = await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${deepseekKey}`,
+      },
+      body: JSON.stringify({
+        model: 'deepseek-flash',
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: prompt },
+              {
+                type: 'image_url',
+                image_url: { url: normalizedUrl },
+              },
+            ],
+          },
+        ],
+        temperature: 0.3,
+        max_tokens: 4096,
+        response_format: { type: 'json_object' },
+      }),
+    });
+
+    const data = await response.json();
+    if (!response.ok || data.error) {
+      throw new Error(data.error?.message || `DeepSeek Vision HTTP ${response.status}`);
+    }
+
+    const raw = data.choices?.[0]?.message?.content;
+    if (!raw) throw new Error('Respon DeepSeek Vision kosong.');
+    return extractJsonObject(raw);
+  } catch (visionErr) {
+    // 2) Bonus: If user is recalculating adjusted food items + grams, deepseek-chat can compute exact nutrition from text!
+    if (tab === 'makanan' && Array.isArray(adjustedFoodItems) && adjustedFoodItems.length > 0) {
+      const textOnlyRes = await fetch('https://api.deepseek.com/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${deepseekKey}`,
+        },
+        body: JSON.stringify({
+          model: 'deepseek-chat',
+          messages: [
+            {
+              role: 'user',
+              content: `Foto makanan sudah tervalidasi (valid: true). Hitung ulang gizi berdasarkan daftar makanan & berat gram berikut:\n${prompt}`,
+            },
+          ],
+          temperature: 0.25,
+          max_tokens: 1500,
+          response_format: { type: 'json_object' },
+        }),
+      });
+      const textData = await textOnlyRes.json();
+      if (textOnlyRes.ok && !textData.error) {
+        const rawText = textData.choices?.[0]?.message?.content;
+        if (rawText) return extractJsonObject(rawText);
+      }
+    }
+    throw visionErr;
+  }
+}
+
+async function callGeminiVision({ geminiKey, imageDataUrl, prompt }) {
+  const mimeMatch = imageDataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,/);
+  const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+  const base64Data = imageDataUrl.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                inline_data: {
+                  mime_type: mimeType,
+                  data: base64Data,
+                },
+              },
+              { text: prompt },
+            ],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 2048,
+          responseMimeType: 'application/json',
+        },
+      }),
+    }
+  );
+
+  const data = await response.json();
+  if (!response.ok || data.error) {
+    throw new Error(data.error?.message || `Gemini Vision HTTP ${response.status}`);
+  }
+
+  const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!raw) throw new Error('Respon Gemini Vision kosong.');
+  return extractJsonObject(raw);
+}
 
 export async function handleHaccp(req, res) {
   if (req.method !== 'POST') {
@@ -126,131 +305,152 @@ export async function handleHaccp(req, res) {
     return;
   }
 
-  let geminiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!geminiKey) {
-    try {
-      const fs = await import('fs');
-      const path = await import('path');
-      const cwd = process.cwd();
-      const envPaths = [path.resolve(cwd, '.env'), path.resolve(cwd, 'functions/.env'), path.resolve(cwd, '../.env')];
-      for (const p of envPaths) {
-        if (fs.existsSync(p)) {
-          const content = fs.readFileSync(p, 'utf-8');
-          content.split('\n').forEach(line => {
-            const trimmed = line.trim();
-            if (!trimmed || trimmed.startsWith('#')) return;
-            const [k, ...v] = trimmed.split('=');
-            if (k.trim() === 'GEMINI_API_KEY' && !geminiKey) {
-              geminiKey = v.join('=').trim().replace(/^["']|["']$/g, '');
-            }
-          });
-        }
-      }
-    } catch { /* ignore */ }
-  }
+  const { deepseekKey, geminiKey } = await readServerKeys();
 
-  if (!geminiKey) {
-    res.status(400).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
+  if (!deepseekKey && !geminiKey) {
+    res.status(400).json({
+      error: 'DEEPSEEK_API_KEY atau GEMINI_API_KEY belum dikonfigurasi di server.',
+    });
     return;
   }
 
-  const prompt = buildPrompt(tab, { ingredientInput, storageTemp, packagingMaterial, plasticCode, adjustedFoodItems, isBranded });
+  const prompt = buildPrompt(tab, {
+    ingredientInput,
+    storageTemp,
+    packagingMaterial,
+    plasticCode,
+    adjustedFoodItems,
+    isBranded,
+  });
 
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                inline_data: {
-                  mime_type: 'image/jpeg',
-                  data: imageDataUrl.replace(/^data:image\/[a-zA-Z]+;base64,/, '')
-                }
-              },
-              { text: prompt }
-            ]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.3,
-          maxOutputTokens: 2048,
-          responseMimeType: 'application/json'
-        }
-      })
-    });
+    let parsed = null;
+    let usedProvider = '';
+    const errors = [];
 
-    const data = await response.json();
-    if (data.error) {
-      throw new Error(data.error.message || 'Koneksi Gemini ditolak.');
+    // 1) Try DeepSeek Vision Primary (deepseek-flash)
+    if (deepseekKey) {
+      try {
+        parsed = await callDeepSeekVision({
+          deepseekKey,
+          imageDataUrl,
+          prompt,
+          adjustedFoodItems,
+          tab,
+        });
+        usedProvider = 'deepseek';
+      } catch (dsErr) {
+        console.warn('DeepSeek Vision failed, falling back to Gemini Vision:', dsErr.message);
+        errors.push(`DeepSeek: ${dsErr.message}`);
+      }
     }
 
-    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!raw) throw new Error('Format respon Gemini tidak valid.');
+    // 2) Automatic Fallback to Gemini Vision (gemini-2.5-flash)
+    if (!parsed && geminiKey) {
+      try {
+        parsed = await callGeminiVision({
+          geminiKey,
+          imageDataUrl,
+          prompt,
+        });
+        usedProvider = 'gemini';
+      } catch (gmErr) {
+        console.error('Gemini Vision fallback failed:', gmErr.message);
+        errors.push(`Gemini: ${gmErr.message}`);
+      }
+    }
 
-    const parsed = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '').trim());
+    if (!parsed) {
+      throw new Error(errors.join(' | ') || 'Analisis gambar gagal di semua provider AI.');
+    }
 
     // Validation rejected the category
     if (parsed.valid === false) {
       const reason = parsed.rejection || 'Foto tidak sesuai dengan kategori yang dipilih.';
-      res.status(200).json({ ok: false, rejected: true, reason });
+      res.status(200).json({ ok: false, rejected: true, reason, provider: usedProvider });
       return;
     }
 
-    const scoreNum = parseInt(String(parsed.score).replace(/\D/g, ''), 10) || 70;
-    const boxType = scoreNum >= 65 ? 'safe' : 'danger';
+    const isMakananTab = tab === 'makanan';
     const isBahanTab = tab === 'bahan';
+
+    // For 'makanan', enforce 100% deterministic TKPI Kemenkes RI per-100g math!
+    let deterministic = null;
+    if (isMakananTab) {
+      const sourceItems =
+        Array.isArray(adjustedFoodItems) && adjustedFoodItems.length > 0
+          ? adjustedFoodItems.map((userItem, idx) => {
+              const aiMatch =
+                (Array.isArray(parsed.foodItems) &&
+                  parsed.foodItems.find(
+                    (f) =>
+                      f &&
+                      String(f.name || '').toLowerCase() ===
+                        String(userItem.name || '').toLowerCase()
+                  )) ||
+                (Array.isArray(parsed.foodItems) ? parsed.foodItems[idx] : null) ||
+                {};
+              return {
+                ...aiMatch,
+                ...userItem,
+                name: String(userItem.name).trim(),
+                grams: Math.max(1, Math.round(Number(userItem.grams) || 50)),
+              };
+            })
+          : Array.isArray(parsed.foodItems)
+          ? parsed.foodItems
+          : [];
+
+      deterministic = computeDeterministicNutrition(sourceItems);
+    }
+
+    const scoreNum = deterministic
+      ? deterministic.scoreNum
+      : parseInt(String(parsed.score).replace(/\D/g, ''), 10) || 70;
+    const boxType = scoreNum >= 65 ? 'safe' : 'danger';
 
     res.status(200).json({
       ok: true,
+      provider: usedProvider,
       analysis: {
         title: parsed.title || (
           isBahanTab ? 'Audit Bahan Pangan' :
           tab === 'penyimpanan' ? 'Audit Penyimpanan Pangan' :
           tab === 'dapur' ? 'Audit Area Dapur' :
-          tab === 'makanan' ? 'Analisis Kalori & Gizi Makanan' :
+          isMakananTab ? 'Analisis Kalori & Gizi Makanan' :
           'Audit Kemasan Makanan Matang'
         ),
         boxType,
         boxTag: boxType === 'safe' ? 'CHECKED: AMAN (HACCP)' : 'PERINGATAN: BERISIKO',
         boxStyle: { top: '15%', left: '15%', width: '70%', height: '70%' },
-        score: parsed.score || `${scoreNum}/100`,
+        score: deterministic ? deterministic.scoreText : (parsed.score || `${scoreNum}/100`),
         scoreClass: boxType === 'safe'
           ? 'text-emerald-700 bg-emerald-50 border-emerald-100'
           : 'text-red-650 bg-red-50 border-red-100',
-        verdictTitle: parsed.verdictTitle || 'Analisis AI HACCP Selesai',
-        verdictDesc: parsed.verdictDesc || 'Hasil analisis citra oleh Gemini AI.',
+        verdictTitle: deterministic ? deterministic.verdictTitle : (parsed.verdictTitle || 'Analisis AI HACCP Selesai'),
+        verdictDesc: deterministic ? deterministic.verdictDesc : (parsed.verdictDesc || 'Hasil analisis citra oleh AI.'),
         category: parsed.category || 'Analisis Citra AI',
         temp: parsed.temp || 'Data tidak tersedia',
         packaging: parsed.packaging || 'Data tidak tersedia',
         icon: boxType === 'safe' ? 'fa-solid fa-circle-check text-emerald-600' : 'fa-solid fa-triangle-exclamation text-red-650',
         iconBg: boxType === 'safe' ? 'bg-emerald-100' : 'bg-red-100',
         adviceClass: boxType === 'safe' ? 'bg-emerald-50 text-emerald-900 border border-emerald-100' : 'bg-red-50 text-red-900 border border-red-100',
-        adviceTitle: parsed.adviceTitle || 'Rekomendasi AI:',
-        adviceText: parsed.adviceText || 'Segera lakukan tindakan koreksi sesuai standar HACCP.',
+        adviceTitle: deterministic ? deterministic.adviceTitle : (parsed.adviceTitle || 'Rekomendasi AI:'),
+        adviceText: deterministic ? deterministic.adviceText : (parsed.adviceText || 'Segera lakukan tindakan koreksi sesuai standar HACCP.'),
         cemaranFisik: parsed.cemaranFisik || '',
         cemaranKimia: parsed.cemaranKimia || '',
         cemaranMikrobiologi: parsed.cemaranMikrobiologi || '',
-        calories: parsed.calories || '',
-        servingSize: parsed.servingSize || '',
-        protein: parsed.protein || '',
-        carbs: parsed.carbs || '',
-        fat: parsed.fat || '',
-        fiber: parsed.fiber || '',
-        sugar: parsed.sugar || '',
-        detectedItems: parsed.detectedItems || '',
-        foodItems: Array.isArray(parsed.foodItems)
-          ? parsed.foodItems
-              .filter((item) => item && item.name)
-              .map((item) => ({
-                name: String(item.name).trim(),
-                grams: Math.max(1, Math.round(Number(item.grams) || 50)),
-                calories: Math.max(0, Math.round(Number(item.calories) || 0)),
-              }))
-          : [],
+        calories: deterministic ? deterministic.caloriesText : (parsed.calories || ''),
+        servingSize: deterministic ? deterministic.servingSizeText : (parsed.servingSize || ''),
+        protein: deterministic ? deterministic.proteinText : (parsed.protein || ''),
+        carbs: deterministic ? deterministic.carbsText : (parsed.carbs || ''),
+        fat: deterministic ? deterministic.fatText : (parsed.fat || ''),
+        fiber: deterministic ? deterministic.fiberText : (parsed.fiber || ''),
+        sugar: deterministic ? deterministic.sugarText : (parsed.sugar || ''),
+        detectedItems: deterministic
+          ? deterministic.enrichedItems.map((i) => `${i.name} (${i.grams}g)`).join(', ')
+          : (parsed.detectedItems || ''),
+        foodItems: deterministic ? deterministic.enrichedItems : [],
         brandedAdvice: isBranded ? '⚠️ BAHAN BERMERK: Periksa keutuhan segel kemasan pabrik dan masa kedaluwarsa pada label.' : '',
         isBahan: isBahanTab
       }

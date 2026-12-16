@@ -278,3 +278,60 @@ body {
   }
 }
 
+/* Shared Element & Native View Transitions */
+@keyframes sharedScreenEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sharedScreenExit {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.shared-screen-enter {
+  animation: sharedScreenEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-group(root) {
+  animation-duration: 0.34s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(root) {
+  animation: sharedScreenExit 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: sharedScreenEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-group(meal-hero-plate),
+::view-transition-group(user-avatar-hero),
+::view-transition-group(shared-feature-hero) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(meal-hero-plate),
+::view-transition-new(meal-hero-plate),
+::view-transition-old(user-avatar-hero),
+::view-transition-new(user-avatar-hero) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 9999px;
+}
+

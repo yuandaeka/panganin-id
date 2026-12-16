@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import SubscriptionView, { SUBSCRIPTION_PLANS } from './SubscriptionView';
 
 // Preset avatar options
 const presetAvatars = [
@@ -9,35 +10,6 @@ const presetAvatars = [
   "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120&h=120"  // Female Chef/Manager
 ];
 
-const foodTerms = {
-  id: {
-    "beras": "Rice (Beras)",
-    "telur": "Egg (Telur)",
-    "sayuran": "Vegetables (Sayur)",
-    "minyak": "Cooking Oil (Minyak Goreng)",
-    "ayam": "Chicken Meat (Daging Ayam)",
-    "limbah": "Organic Waste (Limbah Organik)",
-    "petani": "Local Farmer (Petani Lokal)",
-    "darurat": "Emergency Situation (Keadaan Darurat)",
-    "pangan": "Food Supply (Pasokan Pangan)",
-    "pasar": "Market Price (Harga Pasar)",
-    "tengkulak": "Middlemen / Broker"
-  },
-  en: {
-    "rice": "Beras (Rice)",
-    "egg": "Telur (Egg)",
-    "vegetable": "Sayuran (Vegetable)",
-    "oil": "Minyak Goreng (Cooking Oil)",
-    "chicken": "Daging Ayam (Chicken)",
-    "waste": "Limbah Organik (Organic Waste)",
-    "farmer": "Petani Lokal (Local Farmer)",
-    "emergency": "Keadaan Darurat (Emergency)",
-    "food": "Pasokan Pangan (Food Supply)",
-    "price": "Harga Pasar (Market Price)",
-    "middlemen": "Tengkulak (Middlemen)"
-  }
-};
-
 export default function ProfileScreen({ onBackToHome, profile, setProfile, darkMode, setDarkMode }) {
   const { language, setLanguage, t } = useLanguage();
   const fileInputRef = useRef(null);
@@ -46,8 +18,27 @@ export default function ProfileScreen({ onBackToHome, profile, setProfile, darkM
   const [email, setEmail] = useState(profile.email);
   const [phone, setPhone] = useState(profile.phone);
   const [dapur, setDapur] = useState(profile.dapur);
-  const [translateInput, setTranslateInput] = useState('');
   const [toastMsg, setToastMsg] = useState('');
+  const [showSubscription, setShowSubscription] = useState(false);
+
+  const currentPlanId = profile.plan || 'free';
+  const currentPlan =
+    SUBSCRIPTION_PLANS.find((p) => p.id === currentPlanId) || SUBSCRIPTION_PLANS[0];
+
+  const handleSelectPlan = (plan, isTrial) => {
+    setProfile((prev) => ({
+      ...prev,
+      plan: plan.id,
+    }));
+    setShowSubscription(false);
+    triggerToast(
+      plan.id === 'free'
+        ? 'Paket Free (B2C Dasar) aktif.'
+        : isTrial
+        ? `Free Trial 7 Hari paket ${plan.name} berhasil diaktifkan!`
+        : `Selamat! Paket ${plan.name} (${plan.price}/bulan) aktif.`
+    );
+  };
 
   const triggerToast = (msg) => {
     setToastMsg(msg);
@@ -101,26 +92,22 @@ export default function ProfileScreen({ onBackToHome, profile, setProfile, darkM
     reader.readAsDataURL(file);
   };
 
-  // Simulated instant translator search
-  const getTranslation = () => {
-    const term = translateInput.trim().toLowerCase();
-    if (!term) return '';
-
-    const currentLangTerms = foodTerms[language];
-    const match = Object.keys(currentLangTerms).find(k => k.includes(term) || term.includes(k));
-    if (match) {
-      return currentLangTerms[match];
-    }
-
-    if (language === 'id') {
-      return `[EN]: ${term.charAt(0).toUpperCase() + term.slice(1)} translation verified`;
-    } else {
-      return `[ID]: Terjemahan untuk ${term} terverifikasi`;
-    }
-  };
+  if (showSubscription) {
+    return (
+      <SubscriptionView
+        currentPlanId={currentPlanId}
+        onSelectPlan={handleSelectPlan}
+        onClose={() => setShowSubscription(false)}
+      />
+    );
+  }
 
   return (
-    <section id="screen-profile" className="p-4 space-y-5 animate-[fadeIn_0.3s_ease-out] dark:text-slate-100 pb-20">
+    <section
+      id="screen-profile"
+      className="px-4 pb-20 space-y-5 animate-[fadeIn_0.3s_ease-out] dark:text-slate-100"
+      style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 14px)' }}
+    >
       <input 
         type="file" 
         ref={fileInputRef} 
@@ -165,7 +152,10 @@ export default function ProfileScreen({ onBackToHome, profile, setProfile, darkM
         <div className="px-4 pb-4 -mt-10 flex flex-col sm:flex-row items-center sm:items-end gap-3 text-center sm:text-left">
           {/* Avatar display */}
           <div className="relative group shrink-0">
-            <div className="w-20 h-20 rounded-full bg-emerald-700 dark:bg-emerald-800 text-white font-black text-2xl flex items-center justify-center overflow-hidden border-4 border-white dark:border-slate-850 shadow-md">
+            <div
+              className="w-20 h-20 rounded-full bg-emerald-700 dark:bg-emerald-800 text-white font-black text-2xl flex items-center justify-center overflow-hidden border-4 border-white dark:border-slate-850 shadow-md"
+              style={{ viewTransitionName: 'user-avatar-hero' }}
+            >
               {profile.image ? (
                 <img src={profile.image} alt="User Avatar" className="w-full h-full object-cover" />
               ) : (
@@ -174,7 +164,8 @@ export default function ProfileScreen({ onBackToHome, profile, setProfile, darkM
             </div>
             <button 
               onClick={() => fileInputRef.current.click()}
-              className="absolute bottom-0 right-0 w-7 h-7 bg-emerald-650 hover:bg-emerald-600 text-white rounded-full flex items-center justify-center border-2 border-white dark:border-slate-850 cursor-pointer shadow-sm text-xs transition-transform duration-300 hover:scale-110"
+              className="absolute bottom-0 right-0 w-7 h-7 text-white rounded-full flex items-center justify-center border-2 border-white dark:border-slate-850 cursor-pointer shadow-sm text-xs transition-transform duration-300 hover:scale-110"
+              style={{ backgroundColor: '#123F1B' }}
               title={t('changeAvatar')}
             >
               <i className="fa-solid fa-camera"></i>
@@ -213,6 +204,84 @@ export default function ProfileScreen({ onBackToHome, profile, setProfile, darkM
               <i className="fa-solid fa-plus text-xs"></i>
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* EXCLUSIVE SUBSCRIPTION / MEMBERSHIP CARD */}
+      <div
+        onClick={() => setShowSubscription(true)}
+        className="pressable rounded-3xl p-4 text-white fresh-shadow cursor-pointer relative overflow-hidden space-y-3"
+        style={{ backgroundColor: '#123F1B', border: '1.5px solid #2A6436' }}
+      >
+        {/* Subtle decorative corner glow */}
+        <div
+          className="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full blur-2xl opacity-25"
+          style={{ backgroundColor: '#90AD2E' }}
+        ></div>
+
+        <div className="relative z-10 flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div
+              className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: '#90AD2E', color: '#123F1B' }}
+            >
+              <i className="fa-solid fa-crown text-base"></i>
+            </div>
+            <div>
+              <span
+                className="text-[9px] font-extrabold uppercase tracking-widest block"
+                style={{ color: '#BDD3A7' }}
+              >
+                Panganify Membership
+              </span>
+              <h3 className="font-display text-base font-black leading-tight flex items-center gap-1.5">
+                <span>Paket {currentPlan.name}</span>
+                <span
+                  className="text-[9px] font-extrabold px-2 py-0.5 rounded-full"
+                  style={{ backgroundColor: 'rgba(232, 237, 214, 0.18)', color: '#E8EDD6' }}
+                >
+                  {currentPlan.segmentLabel}
+                </span>
+              </h3>
+            </div>
+          </div>
+
+          <span
+            className="text-[11px] font-black shrink-0"
+            style={{ color: '#BDD3A7' }}
+          >
+            {currentPlan.price}
+          </span>
+        </div>
+
+        {/* Active Daily Quotas Strip */}
+        <div className="relative z-10 grid grid-cols-3 gap-1.5">
+          {currentPlan.quotas.slice(0, 3).map((q) => (
+            <div
+              key={q.label}
+              className="rounded-xl py-1.5 px-2 text-center"
+              style={{ backgroundColor: 'rgba(232, 237, 214, 0.12)' }}
+            >
+              <span className="text-[9px] font-semibold block text-white/75">{q.label}</span>
+              <span className="text-[10px] font-extrabold block" style={{ color: '#E8EDD6' }}>
+                {q.val}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Exclusive CTA Row */}
+        <div className="relative z-10 flex items-center justify-between pt-0.5">
+          <span className="text-[11px] font-medium text-white/80">
+            Buka kuota lebih besar & fitur eksklusif
+          </span>
+          <span
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-extrabold shrink-0 shadow-xs"
+            style={{ backgroundColor: '#90AD2E', color: '#123F1B' }}
+          >
+            <span>Lihat Paket</span>
+            <i className="fa-solid fa-arrow-right text-[9px]"></i>
+          </span>
         </div>
       </div>
 
@@ -269,7 +338,8 @@ export default function ProfileScreen({ onBackToHome, profile, setProfile, darkM
 
         <button 
           type="submit"
-          className="w-full bg-emerald-650 hover:bg-emerald-600 text-white text-xs font-extrabold py-3 px-4 rounded-xl transition-all duration-300 shadow-md shadow-emerald-250 dark:shadow-none cursor-pointer"
+          className="pressable w-full text-white text-xs font-extrabold py-3 px-4 rounded-xl transition-all duration-300 shadow-md cursor-pointer"
+          style={{ backgroundColor: '#123F1B', color: '#FFFFFF' }}
         >
           <i className="fa-solid fa-floppy-disk mr-1.5"></i>
           {t('saveBtn')}
@@ -298,10 +368,16 @@ export default function ProfileScreen({ onBackToHome, profile, setProfile, darkM
               }}
               className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-1.5 rounded-xl transition-all cursor-pointer font-bold text-[10px] w-28 justify-between shadow-2xs"
             >
-              <span className={`flex-1 text-center py-1 rounded-lg transition-all ${!darkMode ? 'bg-emerald-650 text-white shadow-2xs' : 'text-slate-500 dark:text-slate-400'}`}>
+              <span
+                className="flex-1 text-center py-1 rounded-lg transition-all"
+                style={!darkMode ? { backgroundColor: '#123F1B', color: '#FFFFFF' } : { color: '#64748b' }}
+              >
                 <i className="fa-solid fa-sun mr-1"></i> {t('themeLight')}
               </span>
-              <span className={`flex-1 text-center py-1 rounded-lg transition-all ${darkMode ? 'bg-emerald-650 text-white shadow-2xs' : 'text-slate-500 dark:text-slate-450'}`}>
+              <span
+                className="flex-1 text-center py-1 rounded-lg transition-all"
+                style={darkMode ? { backgroundColor: '#123F1B', color: '#FFFFFF' } : { color: '#64748b' }}
+              >
                 <i className="fa-solid fa-moon mr-1"></i> {t('themeDark')}
               </span>
             </button>
@@ -339,35 +415,6 @@ export default function ProfileScreen({ onBackToHome, profile, setProfile, darkM
               </button>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Dynamic Instant Translator Module */}
-      <div className="text-white rounded-3xl p-4 shadow-lg space-y-3.5" style={{ backgroundColor: '#123F1B' }}>
-        <div className="flex items-center gap-2">
-          <i className="fa-solid fa-language text-xl text-emerald-300"></i>
-          <div>
-            <h4 className="text-xs font-extrabold tracking-wider uppercase">{t('translatorTitle')}</h4>
-            <p className="text-[9px] text-emerald-200 leading-tight">{t('translatorDesc')}</p>
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <input 
-            type="text"
-            value={translateInput}
-            onChange={(e) => setTranslateInput(e.target.value)}
-            placeholder={t('typePlaceholder')}
-            className="w-full bg-white/10 border border-white/20 rounded-xl py-2 px-3 text-xs placeholder:text-white/40 focus:outline-none focus:ring-1 focus:ring-emerald-400 text-white font-medium"
-          />
-          {translateInput.trim() && (
-            <div className="bg-white/5 border border-white/10 rounded-xl p-2.5 space-y-1 animate-[fadeIn_0.2s_ease-out]">
-              <span className="text-[9px] text-emerald-350 block font-bold">{t('transResult')}</span>
-              <span className="text-xs font-black block tracking-wide text-emerald-100">
-                {getTranslation()}
-              </span>
-            </div>
-          )}
         </div>
       </div>
 

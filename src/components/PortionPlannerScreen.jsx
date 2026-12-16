@@ -337,6 +337,7 @@ export default function PortionPlannerScreen({ onBackToHome, onConnectFarmers })
               style={{
                 backgroundColor: 'rgba(189, 211, 167, 0.35)',
                 border: `2px solid ${PALETTE.mint}`,
+                viewTransitionName: 'meal-hero-plate',
               }}
             >
               <div

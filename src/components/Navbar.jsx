@@ -26,7 +26,7 @@ export default function Navbar({ activePage, setActivePage }) {
           <button
             key={item.id}
             type="button"
-            onClick={() => setActivePage(item.id)}
+            onClick={(e) => setActivePage(item.id, e)}
             id={item.btnId}
             className="flex flex-col items-center justify-center gap-1 cursor-pointer transition-all-300 py-1 px-0.5 rounded-xl"
             style={{ color: isActive ? '#123F1B' : '#94a3b8' }}

@@ -1,9 +1,33 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
+import fs from 'fs';
+import path from 'path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+function reloadDotEnvToProcess() {
+  try {
+    const envPath = path.resolve(process.cwd(), '.env');
+    if (!fs.existsSync(envPath)) return;
+    const content = fs.readFileSync(envPath, 'utf-8');
+    content.split('\n').forEach((line) => {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) return;
+      const eqIdx = trimmed.indexOf('=');
+      if (eqIdx === -1) return;
+      const key = trimmed.slice(0, eqIdx).trim();
+      const val = trimmed
+        .slice(eqIdx + 1)
+        .trim()
+        .replace(/^["']|["']$/g, '');
+      if (key) process.env[key] = val;
+    });
+  } catch {
+    /* ignore */
+  }
+}
+
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(() => {
   return {
     plugins: [
       react(),
@@ -14,8 +38,7 @@ export default defineConfig(({ mode }) => {
           server.middlewares.use(async (req, res, next) => {
             const url = req.url || '';
             if (url.startsWith('/api/chat') || url.startsWith('/api/haccp')) {
-              const freshEnv = loadEnv(mode, process.cwd(), '');
-              Object.assign(process.env, freshEnv);
+              reloadDotEnvToProcess();
             }
 
             if (url.startsWith('/api/chat')) {

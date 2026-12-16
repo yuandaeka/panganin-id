@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import WelcomeScreen from './components/WelcomeScreen';
 import Navbar from './components/Navbar';
 import TopHeader from './components/TopHeader';
@@ -16,6 +17,51 @@ import './App.css';
 export default function App() {
   const [activePage, setActivePage] = useState('welcome');
   const [darkMode, setDarkMode] = useState(false);
+  const [morphOverlay, setMorphOverlay] = useState(null);
+  const mainRef = useRef(null);
+  const morphTimerRef = useRef(null);
+
+  // Elegant Shared-Element & Native View Transition navigator
+  const navigateToPage = (nextPage, sourceEvent = null) => {
+    if (!nextPage || nextPage === activePage) return;
+
+    // Optional expanding shared-element morph from the clicked card/tile
+    if (sourceEvent?.currentTarget && mainRef.current) {
+      const targetRect = sourceEvent.currentTarget.getBoundingClientRect();
+      const containerRect = mainRef.current.getBoundingClientRect();
+      const computedStyle = window.getComputedStyle(sourceEvent.currentTarget);
+
+      if (morphTimerRef.current) clearTimeout(morphTimerRef.current);
+      setMorphOverlay({
+        top: targetRect.top - containerRect.top,
+        left: targetRect.left - containerRect.left,
+        width: targetRect.width,
+        height: targetRect.height,
+        borderRadius: computedStyle.borderRadius || '24px',
+        expanded: false,
+      });
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setMorphOverlay((prev) => (prev ? { ...prev, expanded: true } : null));
+        });
+      });
+
+      morphTimerRef.current = setTimeout(() => {
+        setMorphOverlay(null);
+      }, 360);
+    }
+
+    if (typeof document !== 'undefined' && typeof document.startViewTransition === 'function') {
+      document.startViewTransition(() => {
+        flushSync(() => {
+          setActivePage(nextPage);
+        });
+      });
+    } else {
+      setActivePage(nextPage);
+    }
+  };
   const [profile, setProfile] = useState({
     name: "Chef Amir",
     email: "amir.kitchen@panganify.id",
@@ -66,7 +112,7 @@ export default function App() {
 
     // Auto navigate back to home screen after a short delay
     setTimeout(() => {
-      setActivePage('home');
+      navigateToPage('home');
     }, 2500);
   };
 
@@ -78,19 +124,38 @@ export default function App() {
       
       {/* MAIN INTERACTIVE HUB (Full-screen on all phones including iPhone Pro Max; centered frame on tablet/desktop) */}
       <main
+        ref={mainRef}
         className="w-full md:max-w-[460px] dark:bg-slate-900 shadow-xl shadow-[#123F1B]/10 dark:shadow-slate-950/20 flex flex-col relative overflow-hidden"
         style={{
           height: '100dvh',
           backgroundColor: activePage === 'home' ? '#E8EDD6' : '#F7F9F0',
         }}
       >
+        {/* Shared-Element Morph Overlay (Expands smoothly from tapped card/button) */}
+        {morphOverlay && (
+          <div
+            className="pointer-events-none absolute"
+            style={{
+              zIndex: 9995,
+              top: morphOverlay.expanded ? 0 : `${morphOverlay.top}px`,
+              left: morphOverlay.expanded ? 0 : `${morphOverlay.left}px`,
+              width: morphOverlay.expanded ? '100%' : `${morphOverlay.width}px`,
+              height: morphOverlay.expanded ? '100%' : `${morphOverlay.height}px`,
+              borderRadius: morphOverlay.expanded ? '0px' : morphOverlay.borderRadius,
+              backgroundColor: 'rgba(232, 237, 214, 0.92)',
+              opacity: morphOverlay.expanded ? 0 : 0.72,
+              transition:
+                'top 0.34s cubic-bezier(0.22, 1, 0.36, 1), left 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1), height 0.34s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease-out',
+            }}
+          />
+        )}
         
-        {/* Top brand header, hidden on home, ledger (Find Supply), waste (Waste to Value), welcome, and chatbot screens */}
-        {activePage !== 'chatbot' && activePage !== 'welcome' && activePage !== 'home' && activePage !== 'ledger' && activePage !== 'waste' && (
+        {/* Top brand header, hidden on home, ledger, waste, profile, welcome, and chatbot screens */}
+        {activePage !== 'chatbot' && activePage !== 'welcome' && activePage !== 'home' && activePage !== 'ledger' && activePage !== 'waste' && activePage !== 'profile' && (
           <TopHeader 
             userInitials={profile.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
             userImage={profile.image}
-            onProfileClick={() => setActivePage('profile')}
+            onProfileClick={(e) => navigateToPage('profile', e)}
             onNotificationToggle={() => triggerNotification(
               profile.language === 'id' ? "Transaksi Blockchain Terverifikasi" : "Blockchain Transaction Verified",
               profile.language === 'id' ? "Sisa limbah organik berhasil disalurkan ke CV EcoEnzym Surakarta." : "Organic waste residue successfully distributed to CV EcoEnzym Surakarta."
@@ -121,10 +186,11 @@ export default function App() {
 
         {/* Main Content Area */}
         {activePage === 'welcome' ? (
-          <WelcomeScreen onStart={() => setActivePage('home')} />
+          <WelcomeScreen onStart={() => navigateToPage('home')} />
         ) : activePage !== 'chatbot' ? (
           <div
-            className={`flex-1 overflow-y-auto relative ${activePage === 'home' || activePage === 'ledger' || activePage === 'waste' ? 'pt-0' : 'pt-1'}`}
+            key={activePage}
+            className={`flex-1 overflow-y-auto relative shared-screen-enter ${activePage === 'home' || activePage === 'ledger' || activePage === 'waste' || activePage === 'profile' ? 'pt-0' : 'pt-1'}`}
             style={{
               paddingBottom:
                 activePage === 'ledger' || activePage === 'waste'
@@ -134,13 +200,13 @@ export default function App() {
           >
             {activePage === 'home' && (
               <HomeScreen 
-                onSwitchTab={setActivePage} 
+                onSwitchTab={navigateToPage} 
                 onSelectArticle={setSelectedArticle} 
                 profile={profile}
                 setProfile={setProfile}
                 triggerNotification={triggerNotification}
                 userInitials={profile.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
-                onProfileClick={() => setActivePage('profile')}
+                onProfileClick={(e) => navigateToPage('profile', e)}
                 onNotificationToggle={() => triggerNotification(
                   profile.language === 'id' ? "Transaksi Blockchain Terverifikasi" : "Blockchain Transaction Verified",
                   profile.language === 'id' ? "Sisa limbah organik berhasil disalurkan ke CV EcoEnzym Surakarta." : "Organic waste residue successfully distributed to CV EcoEnzym Surakarta."
@@ -151,32 +217,32 @@ export default function App() {
             {activePage === 'news' && (
               <NewsPortalScreen 
                 initialArticle={selectedArticle} 
-                onBackToHome={() => setActivePage('home')} 
+                onBackToHome={(e) => navigateToPage('home', e)} 
               />
             )}
 
             {activePage === 'portion' && (
               <PortionPlannerScreen 
-                onBackToHome={() => setActivePage('home')} 
-                onConnectFarmers={() => setActivePage('ledger')} 
+                onBackToHome={(e) => navigateToPage('home', e)} 
+                onConnectFarmers={(e) => navigateToPage('ledger', e)} 
               />
             )}
 
             {activePage === 'haccp' && (
               <HaccpScannerScreen 
-                onBackToHome={() => setActivePage('home')} 
+                onBackToHome={(e) => navigateToPage('home', e)} 
               />
             )}
 
             {activePage === 'ledger' && (
               <LedgerBcScreen 
-                onBackToHome={() => setActivePage('home')} 
+                onBackToHome={(e) => navigateToPage('home', e)} 
               />
             )}
 
             {activePage === 'waste' && (
               <WasteTrackerScreen 
-                onBackToHome={() => setActivePage('home')} 
+                onBackToHome={(e) => navigateToPage('home', e)} 
                 onSubmitWaste={handleSubmitWaste} 
                 totalWeight={totalWasteWeight}
                 totalPoints={totalWastePoints}
@@ -185,13 +251,13 @@ export default function App() {
 
             {activePage === 'emergency' && (
               <EmergencyScreen 
-                onBackToHome={() => setActivePage('home')} 
+                onBackToHome={(e) => navigateToPage('home', e)} 
               />
             )}
 
             {activePage === 'profile' && (
               <ProfileScreen 
-                onBackToHome={() => setActivePage('home')} 
+                onBackToHome={(e) => navigateToPage('home', e)} 
                 profile={profile}
                 setProfile={setProfile}
                 darkMode={darkMode}
@@ -201,14 +267,15 @@ export default function App() {
           </div>
         ) : (
           <div
-            className="flex-1 flex flex-col overflow-hidden relative"
+            key="chatbot"
+            className="flex-1 flex flex-col overflow-hidden relative shared-screen-enter"
             style={{
               paddingTop: 'env(safe-area-inset-top, 0px)',
               paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px)',
             }}
           >
             <AiChatbotScreen 
-              onClose={() => setActivePage('home')} 
+              onClose={(e) => navigateToPage('home', e)} 
             />
           </div>
         )}
@@ -225,7 +292,7 @@ export default function App() {
             <button
               type="button"
               id="floating-ai-chatbot-btn"
-              onClick={() => setActivePage('chatbot')}
+              onClick={(e) => navigateToPage('chatbot', e)}
               className="pointer-events-auto ml-auto mr-3.5 rounded-full text-white flex items-center justify-center cursor-pointer transition-all-300 hover:scale-110 active:scale-95 pressable group relative"
               style={{
                 width: '50px',
@@ -257,7 +324,7 @@ export default function App() {
 
         {/* FIXED BOTTOM NAVIGATION BAR */}
         {activePage !== 'welcome' && (
-          <Navbar activePage={activePage} setActivePage={setActivePage} />
+          <Navbar activePage={activePage} setActivePage={navigateToPage} />
         )}
       </main>
 

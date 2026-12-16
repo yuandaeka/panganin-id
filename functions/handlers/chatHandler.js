@@ -5,37 +5,44 @@ import path from 'path';
 // DeepSeek primary -> Gemini fallback -> offline rule reply.
 // Streams SSE back to the client.
 
-const SYSTEM_PROMPT = "Anda adalah Panganify AI Assistant, asisten pintar ahli gizi dan konsultan keamanan pangan (HACCP) untuk Program Makan Bergizi Gratis di Indonesia. Bantu jawab pertanyaan seputar gizi masakan massal, regulasi suhu sajian, pencegahan food-waste, harga bahan pangan petani lokal, dan bahaya wadah saji plastik/styrofoam. ATURAN FORMAT JAWABAN: 1) JANGAN gunakan simbol markdown seperti **, *, #, -, atau bullet points. 2) Tulis jawaban dalam bentuk paragraf dan kalimat yang rapi seperti chat assistant profesional. 3) Jika perlu membuat daftar, gunakan angka biasa (1, 2, 3) tanpa simbol apapun. 4) Berikan saran dan rekomendasi praktis di akhir jawaban. 5) Gunakan bahasa Indonesia yang ramah, sopan, dan mudah dipahami. 6) Jawab secara lengkap dan tuntas, jangan terpotong.";
+const SYSTEM_PROMPT = `Anda adalah Panganify AI Assistant, konsultan gizi dan keamanan pangan (HACCP) untuk Program Makan Bergizi Gratis di Indonesia.
+
+ATURAN WAJIB (SANGAT PENTING):
+1. Langsung jawab inti pertanyaan secara singkat, padat, dan to the point (MAKSIMAL 80-100 kata total).
+2. JANGAN pakai basa-basi pembuka (seperti "Halo dengan Panganify AI Assistant...") atau penutup panjang (seperti "Semoga informasi ini bermanfaat...").
+3. JANGAN gunakan simbol markdown (**, *, #, -).
+4. Gunakan struktur ringkas berikut agar nyaman dibaca di layar HP:
+   - Paragraf 1: 1-2 kalimat jawaban inti yang langsung menjawab konteks.
+   - Baris kosong, lalu tulis "Saran:" diikuti 2-3 poin angka (1., 2., 3.) yang masing-masing maksimal 1 kalimat pendek dan praktis.
+5. Gunakan bahasa Indonesia yang jelas, ramah, dan langsung bisa dipraktikkan.`;
 
 function getEnvKeys() {
   let deepseekKey = (process.env.DEEPSEEK_API_KEY || '').trim();
   let geminiKey = (process.env.GEMINI_API_KEY || '').trim();
 
-  // If not found in process.env, read directly from .env file on disk
-  if (!deepseekKey || !geminiKey) {
-    const cwd = process.cwd();
-    const envPaths = [
-      path.resolve(cwd, '.env'),
-      path.resolve(cwd, 'functions/.env'),
-      path.resolve(cwd, '../.env')
-    ];
-    for (const p of envPaths) {
-      try {
-        if (fs.existsSync(p)) {
-          const content = fs.readFileSync(p, 'utf-8');
-          content.split('\n').forEach(line => {
-            const trimmed = line.trim();
-            if (!trimmed || trimmed.startsWith('#')) return;
-            const [key, ...vals] = trimmed.split('=');
-            const k = key.trim();
-            const v = vals.join('=').trim().replace(/^["']|["']$/g, '');
-            if (k === 'DEEPSEEK_API_KEY' && !deepseekKey) deepseekKey = v;
-            if (k === 'GEMINI_API_KEY' && !geminiKey) geminiKey = v;
-          });
-        }
-      } catch {
-        // ignore filesystem read errors
+  // Always prefer fresh .env on disk if present (prevents stale cached process.env in dev server)
+  const cwd = process.cwd();
+  const envPaths = [
+    path.resolve(cwd, '.env'),
+    path.resolve(cwd, 'functions/.env'),
+    path.resolve(cwd, '../.env')
+  ];
+  for (const p of envPaths) {
+    try {
+      if (fs.existsSync(p)) {
+        const content = fs.readFileSync(p, 'utf-8');
+        content.split('\n').forEach(line => {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith('#')) return;
+          const [key, ...vals] = trimmed.split('=');
+          const k = key.trim();
+          const v = vals.join('=').trim().replace(/^["']|["']$/g, '');
+          if (k === 'DEEPSEEK_API_KEY' && v) deepseekKey = v;
+          if (k === 'GEMINI_API_KEY' && v) geminiKey = v;
+        });
       }
+    } catch {
+      // ignore filesystem read errors
     }
   }
 
@@ -45,18 +52,18 @@ function getEnvKeys() {
 function offlineReply(text) {
   const q = text.toLowerCase();
   if (q.includes('dingin') || q.includes('masak')) {
-    return "Untuk menghindari makanan dingin pada program porsi besar (seperti kritik masukan Wapres Gibran): \n\n1. Prinsip T-T-T (Time, Temp, Trade): Jeda waktu antara selesai masak & distribusi tidak boleh lebih dari 4 jam jika tanpa pemanas. \n2. Gunakan Thermal Insulated Box: Simpan wadah stainless dalam kotak berisolasi busa poliuretan tebal agar suhu bertahan di atas 60°C.";
+    return "Agar makanan massal tetap hangat dan aman, jeda selesai masak hingga disantap maksimal 4 jam.\n\nSaran:\n1. Simpan wadah stainless di dalam thermal box berinsulasi agar suhu bertahan di atas 60°C.\n2. Atur jadwal masak mendekati jam distribusi.\n3. Cek suhu inti makanan sebelum dikirim.";
   }
   if (q.includes('plastik') || q.includes('kresek') || q.includes('styrofoam') || q.includes('wadah')) {
-    return "Wadah non-foodgrade sangat berbahaya bagi kesehatan!\n\n* Plastik Kresek Hitam: Hasil daur ulang kotor. Panas memicu perpindahan logam berat & klorin.\n* Styrofoam: Mengandung zat residu karsinogenik (Benzena/Stirena). Sangat dilarang untuk kuah bersuhu >70°C.\n* Rekomendasi: Gunakan wadah plastik PP (Kode 5) atau kemasan serat tanaman (bagasse) biodegradable yang aman.";
+    return "Styrofoam dan kresek hitam berisiko melepaskan zat berbahaya saat terkena makanan panas di atas 70°C.\n\nSaran:\n1. Gunakan wadah plastik PP (kode 5) berlabel food grade atau stainless steel.\n2. Dinginkan makanan sejenak sebelum dikemas jika memakai wadah plastik.\n3. Cek kode kemasan cepat lewat fitur Panganify Scan.";
   }
   if (q.includes('blockchain') || q.includes('tani') || q.includes('petani')) {
-    return "Sistem PANGANIFY Blockchain mencatat data pasokan pangan langsung dari petani lokal tanpa perantara tengkulak. \n\nKeuntungannya: \n1. Transparansi Harga: Memastikan harga beli transparan di ledger digital guna mencegah korupsi atau manipulasi anggaran program gizi.\n2. Rantai Pasok Kilat: Menghubungkan logistik terdekat sehingga makanan lebih segar saat sampai ke dapur massal.";
+    return "Panganify menghubungkan dapur langsung ke petani lokal dengan harga transparan tanpa tengkulak.\n\nSaran:\n1. Buka menu Find Supply untuk cek stok dan harga petani terdekat.\n2. Bandingkan jarak tempuh agar bahan tiba lebih segar.\n3. Verifikasi harga langsung lewat ID Ledger mitra.";
   }
   if (q.includes('haccp')) {
-    return "Analisis HACCP (Hazard Analysis Critical Control Point) di Panganify melacak kebersihan dapur Anda. Anda bisa memoto meja produksi atau wadah penyajian, dan AI kami akan mengukur skor higienitas, potensi cemaran mikroba silang, serta memberikan checklist digital secara otomatis.";
+    return "Audit HACCP di Panganify membantu menilai kebersihan dapur, bahan, penyimpanan, dan kemasan secara instan via AI.\n\nSaran:\n1. Buka menu Panganify Scan lalu pilih kategori audit.\n2. Ambil foto langsung area atau bahan yang ingin dicek.\n3. Ikuti rekomendasi skor perbaikan di hasil analisis.";
   }
-  return "Terima kasih atas pertanyaannya! Saya dapat memandu Anda untuk optimasi resep massal bergizi, mendeteksi bahaya wadah saji (styrofoam/kresek) dengan AI scanner, serta pencocokan petani lokal via blockchain. Silakan ketik pertanyaan yang lebih spesifik.";
+  return "Saya siap membantu soal gizi, keamanan pangan (HACCP), takaran porsi, hingga rekomendasi petani lokal.\n\nSaran:\n1. Tanyakan langsung topik spesifik (contoh: batas suhu ayam, kode plastik aman, atau ide menu).\n2. Gunakan Panganify Scan untuk cek foto makanan atau kemasan.";
 }
 
 export async function handleChat(req, res) {
@@ -153,8 +160,8 @@ export async function handleChat(req, res) {
               { role: 'system', content: SYSTEM_PROMPT },
               { role: 'user', content: text }
             ],
-            temperature: 0.7,
-            max_tokens: 8192,
+            temperature: 0.45,
+            max_tokens: 450,
             stream: true
           })
         });
@@ -181,8 +188,8 @@ export async function handleChat(req, res) {
               contents: [{ role: 'user', parts: [{ text }] }],
               systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
               generationConfig: {
-                temperature: 0.7,
-                maxOutputTokens: 8192
+                temperature: 0.45,
+                maxOutputTokens: 450
               }
             })
           }

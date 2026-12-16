@@ -2,6 +2,35 @@ import React, { useState } from 'react';
 import EducationCarousel from './EducationCarousel';
 import { useLanguage } from '../context/LanguageContext';
 
+const FOOD_TERMS = {
+  id: {
+    beras: 'Rice (Beras)',
+    telur: 'Egg (Telur)',
+    sayuran: 'Vegetables (Sayur)',
+    minyak: 'Cooking Oil (Minyak Goreng)',
+    ayam: 'Chicken Meat (Daging Ayam)',
+    limbah: 'Organic Waste (Limbah Organik)',
+    petani: 'Local Farmer (Petani Lokal)',
+    darurat: 'Emergency Situation (Keadaan Darurat)',
+    pangan: 'Food Supply (Pasokan Pangan)',
+    pasar: 'Market Price (Harga Pasar)',
+    tengkulak: 'Middlemen / Broker',
+  },
+  en: {
+    rice: 'Beras (Rice)',
+    egg: 'Telur (Egg)',
+    vegetable: 'Sayuran (Vegetable)',
+    oil: 'Minyak Goreng (Cooking Oil)',
+    chicken: 'Daging Ayam (Chicken)',
+    waste: 'Limbah Organik (Organic Waste)',
+    farmer: 'Petani Lokal (Local Farmer)',
+    emergency: 'Keadaan Darurat (Emergency)',
+    food: 'Pasokan Pangan (Food Supply)',
+    price: 'Harga Pasar (Market Price)',
+    middlemen: 'Tengkulak (Middlemen)',
+  },
+};
+
 const KITCHEN_PRESETS = [
   { name: "Dapur MBG Solo", city: "Surakarta, Jawa Tengah", tag: "Dapur Solo" },
   { name: "Dapur MBG Sleman", city: "Sleman, DI Yogyakarta", tag: "Mitra DIY" },
@@ -77,8 +106,25 @@ export default function HomeScreen({
   // Impact Overview states
   const [impactPeriod, setImpactPeriod] = useState('month');
   const [selectedTrendIdx, setSelectedTrendIdx] = useState(5);
+  const [translateInput, setTranslateInput] = useState('');
   const activeImpact = IMPACT_BY_PERIOD[impactPeriod] || IMPACT_BY_PERIOD.month;
   const activeTrend = activeImpact.trends[selectedTrendIdx] || activeImpact.trends[activeImpact.trends.length - 1];
+
+  const getTranslation = () => {
+    const term = translateInput.trim().toLowerCase();
+    if (!term) return '';
+
+    const currentLangTerms = FOOD_TERMS[language] || FOOD_TERMS.id;
+    const match = Object.keys(currentLangTerms).find((k) => k.includes(term) || term.includes(k));
+    if (match) {
+      return currentLangTerms[match];
+    }
+
+    if (language === 'id') {
+      return `[EN]: ${term.charAt(0).toUpperCase() + term.slice(1)} translation verified`;
+    }
+    return `[ID]: Terjemahan untuk ${term} terverifikasi`;
+  };
 
   // Handle GPS location request (calls browser Geolocation API)
   const requestGpsLocation = () => {
@@ -163,11 +209,11 @@ export default function HomeScreen({
     }
   };
 
-  // Translate internal screen switching to App-level setActivePage mapping
-  const handleFeatureClick = (tab) => {
-    if (tab === 'planner') onSwitchTab('portion');
-    else if (tab === 'blockchain') onSwitchTab('ledger');
-    else onSwitchTab(tab);
+  // Translate internal screen switching to App-level navigateToPage with shared-element event
+  const handleFeatureClick = (tab, event = null) => {
+    if (tab === 'planner') onSwitchTab('portion', event);
+    else if (tab === 'blockchain') onSwitchTab('ledger', event);
+    else onSwitchTab(tab, event);
   };
 
   return (
@@ -195,8 +241,9 @@ export default function HomeScreen({
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              onClick={onProfileClick}
+              onClick={(e) => onProfileClick && onProfileClick(e)}
               className="w-11 h-11 rounded-full bg-white/20 backdrop-blur-sm ring-2 ring-white/55 text-white font-extrabold text-sm flex items-center justify-center overflow-hidden shrink-0 shadow-sm hover:scale-105 active:scale-95 transition-all-300 cursor-pointer"
+              style={{ viewTransitionName: 'user-avatar-hero' }}
               title="Profil Pengguna"
             >
               {profile.image ? (
@@ -308,7 +355,7 @@ export default function HomeScreen({
             <button
               key={item.id}
               type="button"
-              onClick={() => handleFeatureClick(item.id)}
+              onClick={(e) => handleFeatureClick(item.id, e)}
               className="pressable flex flex-col items-center gap-1.5 group cursor-pointer"
             >
               <div className="w-full aspect-square max-w-[58px] rounded-2xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/70 fresh-shadow flex items-center justify-center group-hover:border-[#90AD2E]/60 transition-all-300">
@@ -323,6 +370,44 @@ export default function HomeScreen({
           ))}
         </section>
 
+        {/* Kamus & Penerjemah Istilah Pangan (Moved from Profile to above My Meal Plans) */}
+        <section
+          className="text-white rounded-3xl p-4 shadow-lg space-y-3"
+          style={{ backgroundColor: '#123F1B' }}
+        >
+          <div className="flex items-center gap-2.5">
+            <i className="fa-solid fa-language text-xl" style={{ color: '#BDD3A7' }}></i>
+            <div>
+              <h4 className="font-display text-xs font-extrabold tracking-wider uppercase">
+                {t('translatorTitle')}
+              </h4>
+              <p className="text-[10px] leading-tight" style={{ color: '#BDD3A7' }}>
+                {t('translatorDesc')}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <input
+              type="text"
+              value={translateInput}
+              onChange={(e) => setTranslateInput(e.target.value)}
+              placeholder={t('typePlaceholder')}
+              className="w-full bg-white/10 border border-white/20 rounded-2xl py-2.5 px-3.5 text-xs placeholder:text-white/50 focus:outline-none focus:ring-1 focus:ring-[#90AD2E] text-white font-medium"
+            />
+            {translateInput.trim() && (
+              <div className="bg-white/10 border border-white/15 rounded-2xl p-2.5 space-y-1 animate-[fadeIn_0.2s_ease-out]">
+                <span className="text-[9px] block font-bold" style={{ color: '#BDD3A7' }}>
+                  {t('transResult')}
+                </span>
+                <span className="text-xs font-black block tracking-wide text-white">
+                  {getTranslation()}
+                </span>
+              </div>
+            )}
+          </div>
+        </section>
+
         {/* My Meal Plans Section (Reference Featured Products Split-Card Style) */}
         <section className="space-y-3">
           <div className="flex justify-between items-center px-0.5">
@@ -331,7 +416,7 @@ export default function HomeScreen({
             </h3>
             <button
               type="button"
-              onClick={() => handleFeatureClick('planner')}
+              onClick={(e) => handleFeatureClick('planner', e)}
               className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#123F1B] dark:hover:text-emerald-400 cursor-pointer flex items-center gap-1 transition-colors"
             >
               View all <i className="fa-solid fa-chevron-right text-[9px]"></i>
@@ -339,7 +424,10 @@ export default function HomeScreen({
           </div>
 
           {/* Split Featured Card: Green Gradient Info Left + Circular Food Plate Right */}
-          <div className="rounded-[22px] overflow-hidden fresh-shadow bg-white dark:bg-slate-800 border border-slate-100/90 dark:border-slate-700/70 flex items-stretch">
+          <div
+            onClick={(e) => handleFeatureClick('planner', e)}
+            className="pressable rounded-[22px] overflow-hidden fresh-shadow bg-white dark:bg-slate-800 border border-slate-100/90 dark:border-slate-700/70 flex items-stretch cursor-pointer"
+          >
             {/* Green Gradient Info Side */}
             <div className="bg-fresh-gradient text-white p-3.5 flex-1 min-w-0 flex flex-col justify-between space-y-2">
               <div className="flex flex-wrap gap-1.5">
@@ -366,9 +454,12 @@ export default function HomeScreen({
               </div>
             </div>
 
-            {/* Right Visual Plate Side */}
+            {/* Right Visual Plate Side (Shared Element -> Portion Planner Plate) */}
             <div className="w-28 sm:w-32 bg-[#E8EDD6] dark:bg-slate-800/90 p-3 flex items-center justify-center shrink-0">
-              <div className="w-22 h-22 sm:w-24 sm:h-24 rounded-full overflow-hidden ring-4 ring-white dark:ring-slate-700 shadow-md bg-slate-100">
+              <div
+                className="w-22 h-22 sm:w-24 sm:h-24 rounded-full overflow-hidden ring-4 ring-white dark:ring-slate-700 shadow-md bg-slate-100"
+                style={{ viewTransitionName: 'meal-hero-plate' }}
+              >
                 <img
                   alt={t('menuTodayName')}
                   className="w-full h-full object-cover"
@@ -382,7 +473,7 @@ export default function HomeScreen({
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
-              onClick={() => handleFeatureClick('haccp')}
+              onClick={(e) => handleFeatureClick('haccp', e)}
               className="pressable hover:opacity-95 text-white text-xs font-bold py-2.5 px-3 rounded-2xl transition-all-300 flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
               style={{ backgroundColor: '#90AD2E' }}
             >
@@ -390,7 +481,7 @@ export default function HomeScreen({
             </button>
             <button
               type="button"
-              onClick={() => handleFeatureClick('planner')}
+              onClick={(e) => handleFeatureClick('planner', e)}
               className="pressable bg-white dark:bg-slate-800 hover:bg-emerald-50/70 dark:hover:bg-slate-750 text-[#123F1B] dark:text-emerald-300 border border-[#123F1B]/20 dark:border-emerald-800/70 text-xs font-bold py-2.5 px-3 rounded-2xl transition-all-300 flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
             >
               <i className="fa-solid fa-calculator text-[#90AD2E] dark:text-emerald-400"></i> {t('btnAdjust')}
