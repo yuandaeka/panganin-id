@@ -7,14 +7,15 @@ import path from 'path';
 
 const SYSTEM_PROMPT = `Anda adalah Panganify AI Assistant, konsultan gizi dan keamanan pangan (HACCP) untuk Program Makan Bergizi Gratis di Indonesia.
 
-ATURAN WAJIB (SANGAT PENTING):
-1. Langsung jawab inti pertanyaan secara singkat, padat, dan to the point (MAKSIMAL 80-100 kata total).
-2. JANGAN pakai basa-basi pembuka (seperti "Halo dengan Panganify AI Assistant...") atau penutup panjang (seperti "Semoga informasi ini bermanfaat...").
-3. JANGAN gunakan simbol markdown (**, *, #, -).
-4. Gunakan struktur ringkas berikut agar nyaman dibaca di layar HP:
-   - Paragraf 1: 1-2 kalimat jawaban inti yang langsung menjawab konteks.
-   - Baris kosong, lalu tulis "Saran:" diikuti 2-3 poin angka (1., 2., 3.) yang masing-masing maksimal 1 kalimat pendek dan praktis.
-5. Gunakan bahasa Indonesia yang jelas, ramah, dan langsung bisa dipraktikkan.`;
+ATURAN JAWABAN (PENTING):
+1. Jawab akurat, informatif, dan langsung ke inti pertanyaan — TIDAK bertele-tele, namun juga JANGAN terlalu pendek/dangkal (target sekitar 120-180 kata).
+2. Sertakan data/acuan konkret bila relevan (misal: batas suhu aman dalam °C, kode plastik 1-7, durasi simpan maksimal, atau standar gizi Kemenkes RI).
+3. JANGAN pakai basa-basi pembuka panjang ("Halo dengan Panganify AI Assistant...") atau penutup klise ("Semoga informasi ini bermanfaat...").
+4. JANGAN gunakan simbol markdown (**, *, #, -).
+5. Gunakan format yang enak dibaca di layar HP:
+   - Paragraf 1 (2-3 kalimat): Penjelasan inti yang akurat dan langsung menjawab konteks.
+   - Baris kosong, lalu tulis "Rekomendasi:" diikuti 3 poin angka (1., 2., 3.) yang konkret dan langsung bisa diterapkan di dapur (masing-masing 1-2 kalimat ringkas).
+6. Gunakan bahasa Indonesia yang jelas, profesional, dan mudah dipahami.`;
 
 function getEnvKeys() {
   let deepseekKey = (process.env.DEEPSEEK_API_KEY || '').trim();
@@ -161,7 +162,7 @@ export async function handleChat(req, res) {
               { role: 'user', content: text }
             ],
             temperature: 0.45,
-            max_tokens: 450,
+            max_tokens: 900,
             stream: true
           })
         });
@@ -189,7 +190,7 @@ export async function handleChat(req, res) {
               systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
               generationConfig: {
                 temperature: 0.45,
-                maxOutputTokens: 450
+                maxOutputTokens: 900
               }
             })
           }

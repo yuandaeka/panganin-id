@@ -1,7 +1,7 @@
 // Panganify HACCP & Food Vision Analysis Handler
 // Dual-Engine: DeepSeek Vision (deepseek-flash) Primary -> Gemini Vision (gemini-2.5-flash) Fallback.
 // Keys read from SERVER-side env vars (DEEPSEEK_API_KEY / GEMINI_API_KEY).
-import { computeDeterministicNutrition } from '../../src/utils/nutritionReference.js';
+import { computeDeterministicNutrition } from '../utils/nutritionReference.js';
 
 const CATEGORY_RULES = {
   dapur: {
@@ -55,7 +55,7 @@ const buildPrompt = (tab, { ingredientInput = '', storageTemp = '', packagingMat
 
   const analysisInstruction = {
     dapur: 'Audit kebersihan, tata letak, dan sanitasi dapur sesuai HACCP. Berikan skor 0-100, verdict, kategori, suhu lingkungan, material utama, dan rekomendasi perbaikan.',
-    bahan: `Identifikasi kesegaran dan titik kritis bahaya (CCP) bahan pangan berdasarkan foto serta keterangan wajib pengguna (kondisi, tekstur, bau, lokasi simpan terakhir): "${ingredientInput}". Berikan skor 0-100, verdict, kategori, saran penyimpanan, batas waktu simpan, dan 3 jenis cemaran (fisik, kimia, mikrobiologi).${isBranded ? ' Bahan berlabel merek pabrikan (BPOM/HALAL) - nilai risiko lebih rendah.' : ''}`,
+    bahan: `Identifikasi kesegaran, kelayakan konsumsi, dan titik kritis bahaya (CCP) bahan pangan berdasarkan foto SERTA data terstruktur pengguna (Jenis Bahan, Warna, Tekstur, Bau, Suhu, Tempat, Lama Penyimpanan): "${ingredientInput}". Jika pengguna melaporkan tekstur berlendir/lembek tidak wajar, bau asam/menyengat, warna bercak/gelap, atau bahan berisiko tinggi (daging/ayam/ikan/susu) disimpan di suhu ruang terlalu lama, WAJIB turunkan skor (<60) dan berikan peringatan tegas. Berikan skor 0-100, verdict, kategori, saran suhu penyimpanan, batas waktu simpan, dan 3 jenis cemaran (fisik, kimia, mikrobiologi).${isBranded ? ' Bahan berlabel merek pabrikan (BPOM/HALAL) - nilai risiko lebih rendah.' : ''}`,
     penyimpanan: `Audit kebersihan, penataan (FIFO/pemisahan bahan mentah & matang), sirkulasi, dan kelayakan tempat penyimpanan pangan. ${tempContext} Berikan skor 0-100, verdict, kategori penyimpanan, suhu terukur/estimasi, batas kelayakan/status penataan, dan rekomendasi perbaikan.`,
     kemasan: `Uji keamanan bahan kemasan makanan matang (styrofoam, plastik, kertas, dll) terhadap makanan panas, minyak, dan risiko migrasi kimia. ${packagingContext || 'Identifikasi jenis bahan kemasan secara visual dari foto.'} Berikan skor 0-100, verdict, kategori keamanan kemasan, batas suhu aman, jenis kemasan/kode plastik, dan rekomendasi.`,
     makanan: `Analisis gizi dan estimasi kalori makanan pada foto. ${adjustedFoodContext} Hitung total kalori (Kkal), estimasi porsi total (gram/piring), protein (g), karbohidrat (g), lemak (g), serat (g), gula (g), skor keseimbangan gizi 0-100, verdict, dan saran nutrisi praktis.`,
@@ -404,11 +404,19 @@ export async function handleHaccp(req, res) {
                 grams: Math.max(1, Math.round(Number(userItem.grams) || 50)),
               };
             })
-          : Array.isArray(parsed.foodItems)
+          : Array.isArray(parsed.foodItems) && parsed.foodItems.length > 0
           ? parsed.foodItems
+          : parsed.detectedItems
+          ? String(parsed.detectedItems)
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+              .map((name) => ({ name, grams: 100 }))
           : [];
 
-      deterministic = computeDeterministicNutrition(sourceItems);
+      if (sourceItems.length > 0) {
+        deterministic = computeDeterministicNutrition(sourceItems);
+      }
     }
 
     const scoreNum = deterministic

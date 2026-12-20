@@ -89,6 +89,53 @@ const PLASTIC_CODES = [
 
 const TEMP_PRESETS = ['-18°C (Freezer)', '4°C (Chiller)', '10°C (Kulkas)', '25°C (Suhu Ruang)'];
 
+const BAHAN_TYPES = [
+  { id: 'sayur', label: { id: 'Sayur', en: 'Vegetables' }, emoji: '🥬', bg: '#EEF6E6' },
+  { id: 'buah', label: { id: 'Buah', en: 'Fruits' }, emoji: '🍎', bg: '#FEF3E7' },
+  { id: 'daging', label: { id: 'Daging', en: 'Meat' }, emoji: '🥩', bg: '#FDECEC' },
+  { id: 'ikan', label: { id: 'Ikan', en: 'Fish' }, emoji: '🐟', bg: '#EAF4FB' },
+  { id: 'ayam', label: { id: 'Ayam', en: 'Chicken' }, emoji: '🍗', bg: '#FDF1EC' },
+  { id: 'susu', label: { id: 'Susu & Olahan', en: 'Dairy' }, emoji: '🥛', bg: '#EDF4FA' },
+  { id: 'kering', label: { id: 'Bahan Kering', en: 'Dry Goods' }, emoji: '🌾', bg: '#FAF4E4' },
+  { id: 'lainnya', label: { id: 'Lainnya', en: 'Others' }, emoji: '⋯', bg: '#F2F4F7' },
+];
+
+const BAHAN_COLORS = [
+  { id: 'Normal (segar)', label: { id: 'Normal (segar)', en: 'Normal (fresh)' }, dot: '#90AD2E' },
+  { id: 'Pucat', label: { id: 'Pucat', en: 'Pale' }, dot: '#EBD9C5' },
+  { id: 'Terlalu gelap', label: { id: 'Terlalu gelap', en: 'Too dark' }, dot: '#5C3A21' },
+  { id: 'Ada bercak', label: { id: 'Ada bercak', en: 'Spotted' }, dot: '#E0A82E' },
+];
+
+const BAHAN_TEXTURES = [
+  { id: 'Padat', label: { id: 'Padat', en: 'Firm' }, icon: 'fa-cube' },
+  { id: 'Lembek', label: { id: 'Lembek', en: 'Soft/Mushy' }, icon: 'fa-cloud' },
+  { id: 'Kenyal', label: { id: 'Kenyal', en: 'Chewy/Elastic' }, icon: 'fa-water' },
+  { id: 'Berlendir', label: { id: 'Berlendir', en: 'Slimy' }, icon: 'fa-droplet' },
+];
+
+const BAHAN_ODORS = [
+  { id: 'Normal (khas segar)', label: { id: 'Normal (segar)', en: 'Normal (fresh)' }, icon: 'fa-leaf' },
+  { id: 'Asam', label: { id: 'Asam', en: 'Sour' }, icon: 'fa-lemon' },
+  { id: 'Menyengat', label: { id: 'Menyengat', en: 'Pungent' }, icon: 'fa-wind' },
+  { id: 'Tidak yakin', label: { id: 'Tidak yakin', en: 'Unsure' }, icon: 'fa-circle-question' },
+];
+
+const BAHAN_PLACES = [
+  { id: 'Suhu Ruang', label: { id: 'Suhu Ruang', en: 'Room Temp' }, icon: 'fa-house' },
+  { id: 'Chiller', label: { id: 'Chiller', en: 'Chiller' }, icon: 'fa-snowflake' },
+  { id: 'Freezer', label: { id: 'Freezer', en: 'Freezer' }, icon: 'fa-icicles' },
+];
+
+const BAHAN_DURATIONS = [
+  { id: '< 6 jam (baru beli)', label: { id: '< 6 jam (baru beli)', en: '< 6 hours (freshly bought)' } },
+  { id: '6 – 24 jam (1 hari)', label: { id: '6 – 24 jam (1 hari)', en: '6 – 24 hours (1 day)' } },
+  { id: '2 – 3 hari', label: { id: '2 – 3 hari', en: '2 – 3 days' } },
+  { id: '4 – 7 hari', label: { id: '4 – 7 hari', en: '4 – 7 days' } },
+  { id: '> 1 minggu', label: { id: '> 1 minggu', en: '> 1 week' } },
+  { id: '> 1 bulan (beku)', label: { id: '> 1 bulan (beku)', en: '> 1 month (frozen)' } },
+];
+
 // Compress uploaded/captured image so mobile high-res photos upload fast
 function compressImageFile(file) {
   return new Promise((resolve, reject) => {
@@ -134,7 +181,14 @@ export default function HaccpScannerScreen({ onBackToHome }) {
   const [cameraError, setCameraError] = useState('');
 
   // Category-specific form fields
-  const [bahanNotes, setBahanNotes] = useState(''); // Required for 'bahan'
+  const [bahanType, setBahanType] = useState(''); // Required for 'bahan' (Step 2)
+  const [bahanOtherType, setBahanOtherType] = useState('');
+  const [bahanColor, setBahanColor] = useState(''); // Required for 'bahan' (Step 3)
+  const [bahanTexture, setBahanTexture] = useState('');
+  const [bahanOdor, setBahanOdor] = useState('');
+  const [bahanTemp, setBahanTemp] = useState('');
+  const [bahanPlace, setBahanPlace] = useState('');
+  const [bahanDuration, setBahanDuration] = useState('');
   const [storageTemp, setStorageTemp] = useState(''); // Optional for 'penyimpanan'
   const [packagingMaterial, setPackagingMaterial] = useState(''); // Optional for 'kemasan'
   const [plasticCode, setPlasticCode] = useState(''); // Optional for 'kemasan'
@@ -179,7 +233,14 @@ export default function HaccpScannerScreen({ onBackToHome }) {
     stopCamera();
     setImageDataUrl(null);
     setCameraError('');
-    setBahanNotes('');
+    setBahanType('');
+    setBahanOtherType('');
+    setBahanColor('');
+    setBahanTexture('');
+    setBahanOdor('');
+    setBahanTemp('');
+    setBahanPlace('');
+    setBahanDuration('');
     setStorageTemp('');
     setPackagingMaterial('');
     setPlasticCode('');
@@ -280,16 +341,42 @@ export default function HaccpScannerScreen({ onBackToHome }) {
     }
   };
 
+  const isBahanConditionComplete = Boolean(
+    bahanColor && bahanTexture && bahanOdor && bahanPlace && bahanDuration
+  );
+
   // Validation:
-  // - 'bahan' requires BOTH photo AND non-empty bahanNotes
-  // - 'penyimpanan', 'dapur', 'kemasan' only require photo (extra forms are optional)
+  // - 'bahan' requires Photo (Step 1) + Jenis Bahan (Step 2) + Kondisi Bahan (Step 3)
+  // - 'penyimpanan', 'dapur', 'kemasan', 'makanan' only require photo
   const isReadyToAnalyze = (() => {
     if (!imageDataUrl || isAnalyzing) return false;
     if (selectedCategory === 'bahan') {
-      return bahanNotes.trim().length > 0;
+      const hasType = bahanType === 'lainnya' ? bahanOtherType.trim().length > 0 : Boolean(bahanType);
+      return hasType && isBahanConditionComplete;
     }
     return true;
   })();
+
+  const buildBahanSummary = () => {
+    const typeObj = BAHAN_TYPES.find((t) => t.id === bahanType);
+    const typeLabel =
+      bahanType === 'lainnya'
+        ? bahanOtherType.trim() || 'Lainnya'
+        : typeObj
+        ? pick(typeObj.label)
+        : bahanType;
+    return [
+      `Jenis Bahan: ${typeLabel}`,
+      `Warna: ${bahanColor}`,
+      `Tekstur: ${bahanTexture}`,
+      `Bau: ${bahanOdor}`,
+      bahanTemp.trim() ? `Suhu Penyimpanan: ${bahanTemp.trim()}°C` : null,
+      `Tempat Penyimpanan: ${bahanPlace}`,
+      `Lama Penyimpanan: ${bahanDuration}`,
+    ]
+      .filter(Boolean)
+      .join(' | ');
+  };
 
   // Apply instant, mathematically deterministic TKPI Kemenkes recalculation whenever items/grams change
   const applyLiveDeterministicUpdate = (nextItems) => {
@@ -369,7 +456,7 @@ export default function HaccpScannerScreen({ onBackToHome }) {
         body: JSON.stringify({
           imageDataUrl,
           tab: selectedCategory,
-          ingredientInput: selectedCategory === 'bahan' ? bahanNotes.trim() : '',
+          ingredientInput: selectedCategory === 'bahan' ? buildBahanSummary() : '',
           storageTemp: selectedCategory === 'penyimpanan' ? storageTemp.trim() : '',
           packagingMaterial: selectedCategory === 'kemasan' ? packagingMaterial.trim() : '',
           plasticCode: selectedCategory === 'kemasan' ? plasticCode.trim() : '',
@@ -863,51 +950,290 @@ export default function HaccpScannerScreen({ onBackToHome }) {
       {/* STEP 2: CATEGORY-SPECIFIC ADDITIONAL FORM                             */}
       {/* ===================================================================== */}
 
-      {/* 1. BAHAN: Wajib isi kondisi / tekstur / bau / terakhir disimpan dimana */}
+      {/* 1. BAHAN: Step 2 (Pilih Jenis Bahan) + Step 3 (Kondisi Bahan) */}
       {selectedCategory === 'bahan' && (
-        <div
-          className="rounded-3xl p-4 fresh-shadow space-y-3"
-          style={{ backgroundColor: '#FFFFFF', border: `1.5px solid ${PALETTE.mint}` }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-extrabold flex items-center gap-1.5" style={{ color: PALETTE.dark }}>
-              <i className="fa-solid fa-clipboard-list" style={{ color: PALETTE.matcha }}></i>
-              {isEn ? '2. Condition, Texture, Odor & Storage' : '2. Kondisi, Tekstur, Bau & Penyimpanan'}
-            </span>
-            <span
-              className="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
-              style={{
-                backgroundColor: bahanNotes.trim() ? PALETTE.matcha : PALETTE.cream,
-                color: bahanNotes.trim() ? '#FFFFFF' : PALETTE.dark,
-              }}
-            >
-              {bahanNotes.trim() ? (isEn ? '✓ Filled' : '✓ Terisi') : (isEn ? 'Required' : 'Wajib')}
-            </span>
+        <>
+          {/* STEP 2: PILIH JENIS BAHAN */}
+          <div
+            className="rounded-3xl p-4 fresh-shadow space-y-3"
+            style={{ backgroundColor: '#FFFFFF', border: `1.5px solid ${PALETTE.mint}` }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold flex items-center gap-1.5" style={{ color: PALETTE.dark }}>
+                <i className="fa-solid fa-layer-group" style={{ color: PALETTE.matcha }}></i>
+                {isEn ? '2. Select Ingredient Type' : '2. Pilih Jenis Bahan'}
+              </span>
+              <span
+                className="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
+                style={{
+                  backgroundColor: bahanType ? PALETTE.matcha : PALETTE.cream,
+                  color: bahanType ? '#FFFFFF' : PALETTE.dark,
+                }}
+              >
+                {bahanType ? (isEn ? '✓ Selected' : '✓ Dipilih') : (isEn ? 'Required' : 'Wajib')}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {BAHAN_TYPES.map((item) => {
+                const isSelected = bahanType === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setBahanType(item.id)}
+                    className="pressable relative rounded-2xl px-2.5 py-2.5 flex items-center gap-2 text-left transition-all cursor-pointer"
+                    style={{
+                      backgroundColor: isSelected ? '#F4F7EB' : item.bg,
+                      border: isSelected ? `1.8px solid ${PALETTE.matcha}` : '1.5px solid transparent',
+                      color: PALETTE.dark,
+                    }}
+                  >
+                    {isSelected && (
+                      <span
+                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-white text-[9px] shadow-xs"
+                        style={{ backgroundColor: PALETTE.matcha }}
+                      >
+                        <i className="fa-solid fa-check"></i>
+                      </span>
+                    )}
+                    <span className="text-lg leading-none shrink-0">{item.emoji}</span>
+                    <span className="text-[11px] font-extrabold leading-tight truncate">
+                      {pick(item.label)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {bahanType === 'lainnya' && (
+              <input
+                type="text"
+                value={bahanOtherType}
+                onChange={(e) => setBahanOtherType(e.target.value)}
+                placeholder={isEn ? 'Type ingredient category (e.g. Spices, Tofu)...' : 'Ketik jenis bahan (misal: Bumbu, Tahu/Tempe)...'}
+                className="w-full rounded-2xl px-3.5 py-2.5 text-xs font-semibold focus:outline-none"
+                style={{
+                  backgroundColor: PALETTE.softCream,
+                  color: PALETTE.dark,
+                  border: `1.5px solid ${PALETTE.matcha}`,
+                }}
+              />
+            )}
           </div>
 
-          <textarea
-            rows={4}
-            value={bahanNotes}
-            onChange={(e) => setBahanNotes(e.target.value)}
-            placeholder={
-              isEn
-                ? 'Describe condition, texture, odor, and where it was last stored...\nExample: Fresh condition, firm texture not slimy, normal odor, stored in 4°C chiller since morning.'
-                : 'Tuliskan kondisi, tekstur, bau, dan terakhir disimpan di mana...\nContoh: Kondisi segar, tekstur kenyal tidak berlendir, bau normal, terakhir disimpan di chiller 4°C sejak pagi.'
-            }
-            className="w-full rounded-2xl p-3 text-xs font-medium leading-relaxed focus:outline-none resize-none"
-            style={{
-              backgroundColor: PALETTE.softCream,
-              color: PALETTE.dark,
-              border: `1.5px solid ${bahanNotes.trim() ? PALETTE.matcha : PALETTE.mint}`,
-            }}
-          />
+          {/* STEP 3: KONDISI BAHAN */}
+          <div
+            className="rounded-3xl p-4 fresh-shadow space-y-3.5"
+            style={{ backgroundColor: '#FFFFFF', border: `1.5px solid ${PALETTE.mint}` }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-extrabold flex items-center gap-1.5" style={{ color: PALETTE.dark }}>
+                  <i className="fa-solid fa-clipboard-check" style={{ color: PALETTE.matcha }}></i>
+                  {isEn ? '3. Ingredient Condition' : '3. Kondisi Bahan'}
+                </span>
+                <p className="text-[10px] font-medium mt-0.5" style={{ color: 'rgba(18, 63, 27, 0.65)' }}>
+                  {isEn ? 'Fill according to the current condition of the ingredient.' : 'Isi sesuai dengan kondisi bahan saat ini.'}
+                </p>
+              </div>
+              <span
+                className="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
+                style={{
+                  backgroundColor: isBahanConditionComplete ? PALETTE.matcha : PALETTE.cream,
+                  color: isBahanConditionComplete ? '#FFFFFF' : PALETTE.dark,
+                }}
+              >
+                {isBahanConditionComplete ? (isEn ? '✓ Complete' : '✓ Lengkap') : (isEn ? 'Required' : 'Wajib')}
+              </span>
+            </div>
 
-          <p className="text-[10px] font-medium" style={{ color: 'rgba(18, 63, 27, 0.7)' }}>
-            {isEn
-              ? '* Required together with photo to unlock AI Analysis.'
-              : '* Wajib diisi bersama foto agar tombol Analisis AI aktif.'}
-          </p>
-        </div>
+            {/* Row 1: Warna */}
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-extrabold" style={{ backgroundColor: PALETTE.softCream, color: PALETTE.dark }}>
+                <i className="fa-solid fa-palette text-[10px]" style={{ color: PALETTE.matcha }}></i>
+                <span>{isEn ? 'Color' : 'Warna'}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {BAHAN_COLORS.map((c) => {
+                  const active = bahanColor === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setBahanColor(c.id)}
+                      className="px-2.5 py-2 rounded-xl text-[11px] font-bold flex items-center gap-2 cursor-pointer transition-all text-left"
+                      style={{
+                        backgroundColor: active ? '#F4F7EB' : '#FFFFFF',
+                        color: PALETTE.dark,
+                        border: active ? `1.5px solid ${PALETTE.matcha}` : `1px solid ${PALETTE.cream}`,
+                      }}
+                    >
+                      <span
+                        className="w-4 h-4 rounded-full shrink-0 flex items-center justify-center text-[8px] text-white"
+                        style={{ backgroundColor: c.dot }}
+                      >
+                        {active && <i className="fa-solid fa-check"></i>}
+                      </span>
+                      <span className="truncate">{pick(c.label)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Row 2: Tekstur */}
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-extrabold" style={{ backgroundColor: PALETTE.softCream, color: PALETTE.dark }}>
+                <i className="fa-solid fa-hand-dots text-[10px]" style={{ color: PALETTE.matcha }}></i>
+                <span>{isEn ? 'Texture' : 'Tekstur'}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {BAHAN_TEXTURES.map((tex) => {
+                  const active = bahanTexture === tex.id;
+                  return (
+                    <button
+                      key={tex.id}
+                      type="button"
+                      onClick={() => setBahanTexture(tex.id)}
+                      className="px-2.5 py-2 rounded-xl text-[11px] font-bold flex items-center gap-2 cursor-pointer transition-all text-left"
+                      style={{
+                        backgroundColor: active ? '#F4F7EB' : '#FFFFFF',
+                        color: PALETTE.dark,
+                        border: active ? `1.5px solid ${PALETTE.matcha}` : `1px solid ${PALETTE.cream}`,
+                      }}
+                    >
+                      <i className={`fa-solid ${tex.icon} text-[11px] shrink-0`} style={{ color: active ? PALETTE.matcha : 'rgba(18,63,27,0.5)' }}></i>
+                      <span className="truncate">{pick(tex.label)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Row 3: Bau */}
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-extrabold" style={{ backgroundColor: PALETTE.softCream, color: PALETTE.dark }}>
+                <i className="fa-solid fa-wind text-[10px]" style={{ color: PALETTE.matcha }}></i>
+                <span>{isEn ? 'Odor' : 'Bau'}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {BAHAN_ODORS.map((od) => {
+                  const active = bahanOdor === od.id;
+                  return (
+                    <button
+                      key={od.id}
+                      type="button"
+                      onClick={() => setBahanOdor(od.id)}
+                      className="px-2.5 py-2 rounded-xl text-[11px] font-bold flex items-center gap-2 cursor-pointer transition-all text-left"
+                      style={{
+                        backgroundColor: active ? '#F4F7EB' : '#FFFFFF',
+                        color: PALETTE.dark,
+                        border: active ? `1.5px solid ${PALETTE.matcha}` : `1px solid ${PALETTE.cream}`,
+                      }}
+                    >
+                      <i className={`fa-solid ${od.icon} text-[11px] shrink-0`} style={{ color: active ? PALETTE.matcha : 'rgba(18,63,27,0.5)' }}></i>
+                      <span className="truncate">{pick(od.label)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Row 4: Suhu Penyimpanan */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-extrabold" style={{ backgroundColor: PALETTE.softCream, color: PALETTE.dark }}>
+                  <i className="fa-solid fa-temperature-half text-[10px]" style={{ color: PALETTE.matcha }}></i>
+                  <span>{isEn ? 'Storage Temperature' : 'Suhu Penyimpanan'}</span>
+                </div>
+                <span className="text-[9.5px] font-bold" style={{ color: 'rgba(18, 63, 27, 0.55)' }}>
+                  {isEn ? 'Optional' : 'Opsional'}
+                </span>
+              </div>
+              <div
+                className="flex items-center rounded-2xl px-3 py-2"
+                style={{ backgroundColor: PALETTE.softCream, border: `1px solid ${PALETTE.mint}` }}
+              >
+                <i className="fa-solid fa-thermometer text-xs mr-2" style={{ color: 'rgba(18, 63, 27, 0.45)' }}></i>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={bahanTemp}
+                  onChange={(e) => setBahanTemp(e.target.value)}
+                  placeholder={isEn ? 'Enter temp (e.g. 4, -18, 25)' : 'Masukkan suhu (misal: 4, -18, 25)'}
+                  className="flex-1 bg-transparent text-xs font-bold focus:outline-none min-w-0"
+                  style={{ color: PALETTE.dark }}
+                />
+                <span className="text-xs font-extrabold ml-1" style={{ color: PALETTE.dark }}>°C</span>
+              </div>
+              <p className="text-[9.5px] font-medium flex items-center gap-1" style={{ color: 'rgba(18, 63, 27, 0.6)' }}>
+                <i className="fa-solid fa-circle-info" style={{ color: PALETTE.matcha }}></i>
+                <span>
+                  {isEn
+                    ? 'Example: 4°C (chiller), -18°C (freezer), 25°C (room temp).'
+                    : 'Contoh: 4°C (chiller), -18°C (freezer), 25°C (suhu ruang).'}
+                </span>
+              </p>
+            </div>
+
+            {/* Row 5: Tempat Penyimpanan */}
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-extrabold" style={{ backgroundColor: PALETTE.softCream, color: PALETTE.dark }}>
+                <i className="fa-solid fa-box-archive text-[10px]" style={{ color: PALETTE.matcha }}></i>
+                <span>{isEn ? 'Storage Place' : 'Tempat Penyimpanan'}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {BAHAN_PLACES.map((pl) => {
+                  const active = bahanPlace === pl.id;
+                  return (
+                    <button
+                      key={pl.id}
+                      type="button"
+                      onClick={() => setBahanPlace(pl.id)}
+                      className="px-2 py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                      style={{
+                        backgroundColor: active ? '#F4F7EB' : '#FFFFFF',
+                        color: PALETTE.dark,
+                        border: active ? `1.5px solid ${PALETTE.matcha}` : `1px solid ${PALETTE.cream}`,
+                      }}
+                    >
+                      <i className={`fa-solid ${pl.icon} text-[11px]`} style={{ color: active ? PALETTE.matcha : PALETTE.dark }}></i>
+                      <span className="truncate">{pick(pl.label)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Row 6: Lama Penyimpanan */}
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-extrabold" style={{ backgroundColor: PALETTE.softCream, color: PALETTE.dark }}>
+                <i className="fa-regular fa-calendar-days text-[10px]" style={{ color: PALETTE.matcha }}></i>
+                <span>{isEn ? 'Storage Duration' : 'Lama Penyimpanan'}</span>
+              </div>
+              <select
+                value={bahanDuration}
+                onChange={(e) => setBahanDuration(e.target.value)}
+                className="w-full rounded-2xl px-3.5 py-2.5 text-xs font-bold focus:outline-none cursor-pointer"
+                style={{
+                  backgroundColor: PALETTE.softCream,
+                  color: bahanDuration ? PALETTE.dark : 'rgba(18, 63, 27, 0.55)',
+                  border: `1.5px solid ${bahanDuration ? PALETTE.matcha : PALETTE.mint}`,
+                }}
+              >
+                <option value="">
+                  {isEn ? 'Select storage duration...' : 'Pilih lama penyimpanan...'}
+                </option>
+                {BAHAN_DURATIONS.map((dur) => (
+                  <option key={dur.id} value={dur.id}>
+                    {pick(dur.label)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </>
       )}
 
       {/* 2. PENYIMPANAN: Form Suhu Opsional */}
