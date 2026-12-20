@@ -14,10 +14,10 @@ export default function Navbar({ activePage, setActivePage }) {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 w-full md:max-w-[460px] mx-auto bg-white/95 backdrop-blur-xl text-slate-600 border-t border-slate-200/70 px-2 pt-2.5 rounded-t-3xl grid grid-cols-5 items-center card-shadow"
+      className="absolute bottom-0 left-0 right-0 w-full bg-white/95 backdrop-blur-xl text-slate-600 border-t border-slate-200/70 px-2 pt-2 rounded-t-3xl grid grid-cols-5 items-center card-shadow"
       style={{
         zIndex: 9990,
-        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)',
+        paddingBottom: 'var(--nav-safe-bottom)',
       }}
     >
       {navItems.map((item) => {
@@ -28,7 +28,7 @@ export default function Navbar({ activePage, setActivePage }) {
             type="button"
             onClick={(e) => setActivePage(item.id, e)}
             id={item.btnId}
-            className="flex flex-col items-center justify-center gap-1 cursor-pointer transition-all-300 py-1 px-0.5 rounded-xl"
+            className="flex flex-col items-center justify-center gap-1 cursor-pointer transition-all-300 py-0.5 px-0.5 rounded-xl"
             style={{ color: isActive ? '#123F1B' : '#94a3b8' }}
           >
             <i

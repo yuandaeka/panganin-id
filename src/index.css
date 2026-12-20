@@ -51,6 +51,8 @@
   --p-mint: #BDD3A7;
   --p-cream: #E8EDD6;
   --p-matcha: #90AD2E;
+  --nav-safe-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) * 0.45));
+  --nav-height: calc(50px + var(--nav-safe-bottom));
   --color-emerald-50: #F4F7EB;
   --color-emerald-100: #E8EDD6;
   --color-emerald-200: #D5E2BE;
@@ -65,16 +67,26 @@
 }
 
 html,
-body,
-#root {
+body {
   width: 100%;
   height: 100%;
-  height: 100dvh;
+  min-height: -webkit-fill-available;
   margin: 0;
   padding: 0;
   overflow: hidden;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {

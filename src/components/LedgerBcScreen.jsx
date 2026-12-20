@@ -439,7 +439,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
         className="min-h-full animate-[fadeIn_0.25s_ease-out] relative"
         style={{
           backgroundColor: PALETTE.softCream,
-          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 104px)',
+          paddingBottom: 'calc(var(--nav-height) + 28px)',
         }}
       >
         {/* Mini Toast */}
@@ -698,7 +698,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
       <section
         id="screen-blockchain"
         className="relative w-full overflow-hidden animate-[fadeIn_0.25s_ease-out]"
-        style={{ height: '100dvh', backgroundColor: PALETTE.cream }}
+        style={{ height: '100%', backgroundColor: PALETTE.cream }}
       >
         {/* Mini Toast */}
         {actionToast && (
@@ -795,11 +795,11 @@ export default function LedgerBcScreen({ onBackToHome }) {
           <i className="fa-solid fa-crosshairs text-base"></i>
         </button>
 
-        {/* BOTTOM HORIZONTAL SUPPLIER CARDS STRIP (Fixed directly above Navbar with clean 13px gap) */}
+        {/* BOTTOM HORIZONTAL SUPPLIER CARDS STRIP (Anchored directly above Navbar with clean gap) */}
         <div
           ref={cardStripRef}
-          className="fixed left-0 right-0 w-full md:max-w-[460px] mx-auto z-[600] px-4 flex gap-3 overflow-x-auto no-scrollbar pb-1"
-          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 76px)' }}
+          className="absolute left-0 right-0 w-full z-[600] px-4 flex gap-3 overflow-x-auto no-scrollbar pb-1"
+          style={{ bottom: 'calc(var(--nav-height) + 12px)' }}
         >
           {filteredSuppliers.map((supplier) => {
             const isSelected = supplier.id === activeSupplierId;
@@ -894,7 +894,7 @@ export default function LedgerBcScreen({ onBackToHome }) {
       style={{
         backgroundColor: PALETTE.softCream,
         paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)',
-        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 104px)',
+        paddingBottom: 'calc(var(--nav-height) + 28px)',
       }}
     >
       {/* Top Bar: Back + Segmented Switcher */}

@@ -118,16 +118,14 @@ export default function App() {
 
   return (
     <div
-      className={`w-full bg-[#E8EDD6] dark:bg-slate-950 text-[#123F1B] dark:text-slate-150 antialiased font-sans flex flex-col justify-center items-center overflow-hidden ${darkMode ? 'dark' : ''}`}
-      style={{ height: '100dvh' }}
+      className={`w-full h-full bg-[#E8EDD6] dark:bg-slate-950 text-[#123F1B] dark:text-slate-150 antialiased font-sans flex flex-col justify-center items-center overflow-hidden ${darkMode ? 'dark' : ''}`}
     >
       
       {/* MAIN INTERACTIVE HUB (Full-screen on all phones including iPhone Pro Max; centered frame on tablet/desktop) */}
       <main
         ref={mainRef}
-        className="w-full md:max-w-[460px] dark:bg-slate-900 shadow-xl shadow-[#123F1B]/10 dark:shadow-slate-950/20 flex flex-col relative overflow-hidden"
+        className="w-full md:max-w-[460px] h-full dark:bg-slate-900 shadow-xl shadow-[#123F1B]/10 dark:shadow-slate-950/20 flex flex-col relative overflow-hidden"
         style={{
-          height: '100dvh',
           backgroundColor: activePage === 'home' ? '#E8EDD6' : '#F7F9F0',
         }}
       >
@@ -195,7 +193,7 @@ export default function App() {
               paddingBottom:
                 activePage === 'ledger' || activePage === 'waste'
                   ? '0px'
-                  : 'calc(env(safe-area-inset-bottom, 0px) + 96px)',
+                  : 'calc(var(--nav-height) + 26px)',
             }}
           >
             {activePage === 'home' && (
@@ -271,7 +269,7 @@ export default function App() {
             className="flex-1 flex flex-col overflow-hidden relative shared-screen-enter"
             style={{
               paddingTop: 'env(safe-area-inset-top, 0px)',
-              paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px)',
+              paddingBottom: 'calc(var(--nav-height) + 14px)',
             }}
           >
             <AiChatbotScreen 
@@ -280,13 +278,13 @@ export default function App() {
           </div>
         )}
 
-        {/* FLOATING AI CHATBOT POP-UP BUBBLE (Always on top, fixed right above bottom-right navbar) */}
+        {/* FLOATING AI CHATBOT POP-UP BUBBLE (Always on top, anchored cleanly right above bottom-right navbar) */}
         {activePage !== 'welcome' && activePage !== 'chatbot' && (
           <div
-            className="fixed left-0 right-0 w-full md:max-w-[460px] mx-auto pointer-events-none"
+            className="absolute left-0 right-0 w-full pointer-events-none"
             style={{
               zIndex: 9999,
-              bottom: 'calc(env(safe-area-inset-bottom, 0px) + 74px)',
+              bottom: 'calc(var(--nav-height) + 12px)',
             }}
           >
             <button

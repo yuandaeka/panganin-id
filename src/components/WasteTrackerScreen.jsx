@@ -541,7 +541,7 @@ export default function WasteTrackerScreen({
       <section
         id="screen-waste"
         className="relative w-full flex flex-col overflow-hidden animate-[fadeIn_0.25s_ease-out]"
-        style={{ height: '100dvh', backgroundColor: PALETTE.softCream }}
+        style={{ height: '100%', backgroundColor: PALETTE.softCream }}
       >
         {/* Top Soft Matcha-to-White Fade Header (Reference Image 1) */}
         <div
@@ -624,10 +624,10 @@ export default function WasteTrackerScreen({
 
         {/* Bottom White Sheet: "Sentra Recycle Terdekat" (Reference Image 1) */}
         <div
-          className="fixed left-0 right-0 w-full md:max-w-[460px] mx-auto z-[620] bg-white rounded-t-[26px] shadow-[0_-8px_28px_rgba(18,63,27,0.12)] pt-2.5 px-4"
+          className="absolute left-0 right-0 w-full z-[620] bg-white rounded-t-[26px] shadow-[0_-8px_28px_rgba(18,63,27,0.12)] pt-2.5 px-4"
           style={{
-            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 62px)',
-            paddingBottom: '14px',
+            bottom: 'calc(var(--nav-height) - 10px)',
+            paddingBottom: '18px',
             borderTop: `1px solid ${PALETTE.cream}`,
           }}
         >
@@ -730,7 +730,7 @@ export default function WasteTrackerScreen({
       className="min-h-full animate-[fadeIn_0.25s_ease-out]"
       style={{
         backgroundColor: '#FFFFFF',
-        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 104px)',
+        paddingBottom: 'calc(var(--nav-height) + 28px)',
       }}
     >
       {/* Top Header + Creative Tab Bar */}
