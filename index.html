@@ -18,8 +18,34 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        var isIOS =
+          /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        var isStandalone =
+          window.navigator.standalone === true ||
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        if (isIOS && isStandalone) {
+          document.documentElement.classList.add('ios-pwa-standalone');
+          function syncPwaHeight() {
+            var isLandscape = window.innerWidth > window.innerHeight;
+            var physH = isLandscape ? window.screen.width : window.screen.height;
+            var h = Math.max(window.innerHeight || 0, physH || 0);
+            if (h > 0) {
+              document.documentElement.style.setProperty('--pwa-height', h + 'px');
+            }
+          }
+          syncPwaHeight();
+          window.addEventListener('resize', syncPwaHeight);
+          window.addEventListener('orientationchange', function () {
+            setTimeout(syncPwaHeight, 120);
+          });
+        }
+      })();
+    </script>
   </head>
-  <body class="antialiased" style="background-color: #E8EDD6; color: #123F1B;">
+  <body class="antialiased" style="background-color: #123F1B; color: #123F1B;">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

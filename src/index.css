@@ -51,7 +51,7 @@
   --p-mint: #BDD3A7;
   --p-cream: #E8EDD6;
   --p-matcha: #90AD2E;
-  --nav-safe-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) * 0.45));
+  --nav-safe-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) * 0.58));
   --nav-height: calc(50px + var(--nav-safe-bottom));
   --color-emerald-50: #F4F7EB;
   --color-emerald-100: #E8EDD6;
@@ -67,10 +67,11 @@
 }
 
 html,
-body {
+body,
+#root {
   width: 100%;
   height: 100%;
-  min-height: -webkit-fill-available;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -78,20 +79,30 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-#root {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  overscroll-behavior: none;
+/* Fix iOS Standalone PWA bottom gap bug (black-translucent + viewport-fit=cover) */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body,
+  #root {
+    height: 100vh;
+    height: var(--pwa-height, 100vh);
+  }
+}
+
+html.ios-pwa-standalone,
+html.ios-pwa-standalone body,
+html.ios-pwa-standalone #root {
+  height: 100vh !important;
+  height: var(--pwa-height, 100vh) !important;
+}
+
+html {
+  background-color: #123F1B;
 }
 
 body {
   font-family: 'Inter', sans-serif;
-  background-color: #E8EDD6;
+  background-color: #123F1B;
   color: #123F1B;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
